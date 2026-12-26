@@ -1,0 +1,274 @@
+﻿{
+    "headings":  [
+                     {
+                         "title":  "1. Introducción",
+                         "level":  1,
+                         "page":  3
+                     },
+                     {
+                         "title":  "2. Importancia",
+                         "level":  1,
+                         "page":  3
+                     },
+                     {
+                         "title":  "3. Objetivos",
+                         "level":  1,
+                         "page":  4
+                     },
+                     {
+                         "title":  "3.1. Objetivo General",
+                         "level":  2,
+                         "page":  4
+                     },
+                     {
+                         "title":  "3.2. Objetivos Específicos",
+                         "level":  2,
+                         "page":  4
+                     },
+                     {
+                         "title":  "4. Marco Teórico",
+                         "level":  1,
+                         "page":  5
+                     },
+                     {
+                         "title":  "4.1. Entornos Virtuales de Aprendizaje y espacios 3D",
+                         "level":  2,
+                         "page":  5
+                     },
+                     {
+                         "title":  "4.2. Aprendizaje Basado en Problemas (ABP) en computación",
+                         "level":  2,
+                         "page":  5
+                     },
+                     {
+                         "title":  "4.3. Modelo Cognitivo-Afectivo del Aprendizaje Inmersivo (CAMIL)",
+                         "level":  2,
+                         "page":  5
+                     },
+                     {
+                         "title":  "4.4. Tecnologías WebGL, WebXR, Three.js y A-Frame",
+                         "level":  2,
+                         "page":  5
+                     },
+                     {
+                         "title":  "4.5. Evaluación técnica y de usabilidad (SUS)",
+                         "level":  2,
+                         "page":  6
+                     },
+                     {
+                         "title":  "5. Metodología",
+                         "level":  1,
+                         "page":  6
+                     },
+                     {
+                         "title":  "5.1. Enfoque de investigación y diseño",
+                         "level":  2,
+                         "page":  6
+                     },
+                     {
+                         "title":  "5.2. Diseño pedagógico de las cinco estaciones ABP",
+                         "level":  2,
+                         "page":  6
+                     },
+                     {
+                         "title":  "5.3. Proceso de desarrollo incremental",
+                         "level":  2,
+                         "page":  7
+                     },
+                     {
+                         "title":  "5.4. Protocolo de pruebas y validación",
+                         "level":  2,
+                         "page":  7
+                     },
+                     {
+                         "title":  "6. Procedimiento",
+                         "level":  1,
+                         "page":  8
+                     },
+                     {
+                         "title":  "Paso 1: Servidor local offline en Node.js",
+                         "level":  2,
+                         "page":  8
+                     },
+                     {
+                         "title":  "Paso 2: Construcción procedural del aula con AFRAME.THREE",
+                         "level":  2,
+                         "page":  8
+                     },
+                     {
+                         "title":  "Paso 3: Holograma central reactivo y pedestales interactivos",
+                         "level":  2,
+                         "page":  9
+                     },
+                     {
+                         "title":  "Paso 4: Navegación, telemetría e integración pedagógica",
+                         "level":  2,
+                         "page":  9
+                     },
+                     {
+                         "title":  "Paso 5: Ajustes visuales detectados durante la inspección",
+                         "level":  2,
+                         "page":  10
+                     },
+                     {
+                         "title":  "7. Materiales y Recursos",
+                         "level":  1,
+                         "page":  10
+                     },
+                     {
+                         "title":  "8. Ambientes de pruebas",
+                         "level":  1,
+                         "page":  12
+                     },
+                     {
+                         "title":  "9. Resultados",
+                         "level":  1,
+                         "page":  12
+                     },
+                     {
+                         "title":  "9.1. Desempeño gráfico real en navegadores",
+                         "level":  2,
+                         "page":  12
+                     },
+                     {
+                         "title":  "9.2. Validación funcional de extremo a extremo (E2E)",
+                         "level":  2,
+                         "page":  13
+                     },
+                     {
+                         "title":  "9.3. Evidencias visuales del recorrido ABP en el aula virtual 3D",
+                         "level":  2,
+                         "page":  14
+                     },
+                     {
+                         "title":  "9.4. Discusión crítica",
+                         "level":  2,
+                         "page":  17
+                     },
+                     {
+                         "title":  "10. Conclusiones",
+                         "level":  1,
+                         "page":  17
+                     },
+                     {
+                         "title":  "11. Recomendaciones",
+                         "level":  1,
+                         "page":  18
+                     },
+                     {
+                         "title":  "12. Referencias Bibliográficas",
+                         "level":  1,
+                         "page":  19
+                     },
+                     {
+                         "title":  "13. Anexos",
+                         "level":  1,
+                         "page":  20
+                     },
+                     {
+                         "title":  "Anexo A. Evidencia visual de adaptabilidad en dispositivo móvil",
+                         "level":  2,
+                         "page":  20
+                     },
+                     {
+                         "title":  "Anexo B. Estructura del proyecto e instrucciones de ejecución local",
+                         "level":  2,
+                         "page":  21
+                     },
+                     {
+                         "title":  "Anexo C. Extracto real de resultados_pruebas.json",
+                         "level":  2,
+                         "page":  22
+                     },
+                     {
+                         "title":  "Anexo D. Instrumento SUS y criterios de verificación de la rúbrica",
+                         "level":  2,
+                         "page":  22
+                     }
+                 ],
+    "totalPages":  22,
+    "figures":  [
+                    {
+                        "label":  "Figura 1",
+                        "title":  "Arquitectura en capas del Aula Virtual 3D para ABP",
+                        "page":  8
+                    },
+                    {
+                        "label":  "Figura 2",
+                        "title":  "Comparativa real de tiempo de carga y FPS entre Chrome y Edge",
+                        "page":  13
+                    },
+                    {
+                        "label":  "Figura 3",
+                        "title":  "Vista general del aula virtual 3D y holograma en estado inicial",
+                        "page":  14
+                    },
+                    {
+                        "label":  "Figura 4",
+                        "title":  "Estación 1: planteamiento del problema y clasificación de hechos",
+                        "page":  15
+                    },
+                    {
+                        "label":  "Figura 5",
+                        "title":  "Estación 2: análisis de logs del rack y selección de causas raíz",
+                        "page":  15
+                    },
+                    {
+                        "label":  "Figura 6",
+                        "title":  "Estación 3: biblioteca de fichas técnicas y verificación conceptual",
+                        "page":  16
+                    },
+                    {
+                        "label":  "Figura 7",
+                        "title":  "Estación 4: refactorización técnica y transición del holograma a óptimo",
+                        "page":  16
+                    },
+                    {
+                        "label":  "Figura 8",
+                        "title":  "Estación 5: comparativa Antes vs. Después, reflexión y escala SUS",
+                        "page":  17
+                    },
+                    {
+                        "label":  "Figura 9",
+                        "title":  "Adaptabilidad responsiva del aula virtual 3D en viewport móvil (390×844)",
+                        "page":  20
+                    }
+                ],
+    "tables":  [
+                   {
+                       "label":  "Tabla 1",
+                       "title":  "Hardware y equipo de desarrollo y verificación",
+                       "page":  10
+                   },
+                   {
+                       "label":  "Tabla 2",
+                       "title":  "Software, bibliotecas, estándares y herramientas empleadas",
+                       "page":  10
+                   },
+                   {
+                       "label":  "Tabla 3",
+                       "title":  "Recursos didácticos y distribución de responsabilidades del grupo Programadores",
+                       "page":  11
+                   },
+                   {
+                       "label":  "Tabla 4",
+                       "title":  "Matriz de ambientes de pruebas y resoluciones evaluadas",
+                       "page":  12
+                   },
+                   {
+                       "label":  "Tabla 5",
+                       "title":  "Resultados reales de carga, FPS y complejidad gráfica por navegador y resolución",
+                       "page":  12
+                   },
+                   {
+                       "label":  "Tabla 6",
+                       "title":  "Matriz de resultados de la suite funcional E2E (10 casos de prueba)",
+                       "page":  13
+                   },
+                   {
+                       "label":  "Tabla 7",
+                       "title":  "Correspondencia entre objetivos específicos y evidencias verificadas",
+                       "page":  17
+                   }
+               ]
+}

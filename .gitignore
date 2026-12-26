@@ -1,0 +1,14 @@
+# Dependencias (aframe.min.js ya está incluido localmente en aula-virtual-3d/vendor/)
+node_modules/
+
+# Archivos temporales de Microsoft Office / sistema
+~$*
+*.tmp
+.DS_Store
+Thumbs.db
+desktop.ini
+
+# Caché de Python
+__pycache__/
+*.pyc
+*.pyo

@@ -1,0 +1,365 @@
+{
+  "executedAt": "2026-12-26T17:44:21.582Z",
+  "machine": {
+    "platform": "win32",
+    "release": "10.0.26300",
+    "cpus": "Intel(R) Core(TM) Ultra 7 155U",
+    "cpuCount": 14,
+    "totalMemoryGB": 31.5,
+    "nodeVersion": "v24.13.1"
+  },
+  "browserVersions": {
+    "chrome": "Chrome/159.0.8154.113",
+    "edge": "Edg/159.0.4402.78"
+  },
+  "performance": [
+    {
+      "browserId": "chrome",
+      "browserName": "Google Chrome",
+      "viewportId": "desktop",
+      "viewportLabel": "Escritorio (1440×900)",
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "domContentLoadedMs": 203,
+      "sceneLoadedMs": 314,
+      "fpsAvg": 17,
+      "fpsCurrent": 19,
+      "fpsMin": 7,
+      "frameTimeMs": 51.56,
+      "drawCalls": 127,
+      "triangles": 5324,
+      "geometries": 108,
+      "textures": 11,
+      "jsHeapMB": 8.77,
+      "canvasCheck": {
+        "ok": true,
+        "width": 1440,
+        "height": 900,
+        "avgLum": 176.85,
+        "distinctBuckets": 18,
+        "method": "readPixels"
+      },
+      "consoleErrors": 0,
+      "errorDetails": [],
+      "failedRequests": 0
+    },
+    {
+      "browserId": "chrome",
+      "browserName": "Google Chrome",
+      "viewportId": "laptop",
+      "viewportLabel": "Laptop (1280×720)",
+      "width": 1280,
+      "height": 720,
+      "mobile": false,
+      "domContentLoadedMs": 120,
+      "sceneLoadedMs": 176,
+      "fpsAvg": 22,
+      "fpsCurrent": 23,
+      "fpsMin": 9,
+      "frameTimeMs": 44.14,
+      "drawCalls": 140,
+      "triangles": 5470,
+      "geometries": 121,
+      "textures": 12,
+      "jsHeapMB": 18.11,
+      "canvasCheck": {
+        "ok": true,
+        "width": 1280,
+        "height": 720,
+        "avgLum": 185.94,
+        "distinctBuckets": 21,
+        "method": "readPixels"
+      },
+      "consoleErrors": 0,
+      "errorDetails": [],
+      "failedRequests": 0
+    },
+    {
+      "browserId": "chrome",
+      "browserName": "Google Chrome",
+      "viewportId": "mobile",
+      "viewportLabel": "Móvil (390×844)",
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "domContentLoadedMs": 50,
+      "sceneLoadedMs": 105,
+      "fpsAvg": 50,
+      "fpsCurrent": 57,
+      "fpsMin": 20,
+      "frameTimeMs": 17.57,
+      "drawCalls": 70,
+      "triangles": 4384,
+      "geometries": 56,
+      "textures": 6,
+      "jsHeapMB": 12.25,
+      "canvasCheck": {
+        "ok": true,
+        "width": 390,
+        "height": 844,
+        "avgLum": 181.33,
+        "distinctBuckets": 12,
+        "method": "readPixels"
+      },
+      "consoleErrors": 0,
+      "errorDetails": [],
+      "failedRequests": 0
+    },
+    {
+      "browserId": "edge",
+      "browserName": "Microsoft Edge",
+      "viewportId": "desktop",
+      "viewportLabel": "Escritorio (1440×900)",
+      "width": 1440,
+      "height": 900,
+      "mobile": false,
+      "domContentLoadedMs": 283,
+      "sceneLoadedMs": 408,
+      "fpsAvg": 14,
+      "fpsCurrent": 15,
+      "fpsMin": 4,
+      "frameTimeMs": 65.61,
+      "drawCalls": 127,
+      "triangles": 5324,
+      "geometries": 108,
+      "textures": 11,
+      "jsHeapMB": 12.53,
+      "canvasCheck": {
+        "ok": true,
+        "width": 1440,
+        "height": 900,
+        "avgLum": 176.85,
+        "distinctBuckets": 18,
+        "method": "readPixels"
+      },
+      "consoleErrors": 0,
+      "errorDetails": [],
+      "failedRequests": 0
+    },
+    {
+      "browserId": "edge",
+      "browserName": "Microsoft Edge",
+      "viewportId": "laptop",
+      "viewportLabel": "Laptop (1280×720)",
+      "width": 1280,
+      "height": 720,
+      "mobile": false,
+      "domContentLoadedMs": 121,
+      "sceneLoadedMs": 195,
+      "fpsAvg": 19,
+      "fpsCurrent": 19,
+      "fpsMin": 6,
+      "frameTimeMs": 51.39,
+      "drawCalls": 140,
+      "triangles": 5470,
+      "geometries": 121,
+      "textures": 12,
+      "jsHeapMB": 13.99,
+      "canvasCheck": {
+        "ok": true,
+        "width": 1280,
+        "height": 720,
+        "avgLum": 185.94,
+        "distinctBuckets": 21,
+        "method": "readPixels"
+      },
+      "consoleErrors": 0,
+      "errorDetails": [],
+      "failedRequests": 0
+    },
+    {
+      "browserId": "edge",
+      "browserName": "Microsoft Edge",
+      "viewportId": "mobile",
+      "viewportLabel": "Móvil (390×844)",
+      "width": 390,
+      "height": 844,
+      "mobile": true,
+      "domContentLoadedMs": 63,
+      "sceneLoadedMs": 129,
+      "fpsAvg": 48,
+      "fpsCurrent": 54,
+      "fpsMin": 16,
+      "frameTimeMs": 18.6,
+      "drawCalls": 70,
+      "triangles": 4384,
+      "geometries": 56,
+      "textures": 6,
+      "jsHeapMB": 15.74,
+      "canvasCheck": {
+        "ok": true,
+        "width": 390,
+        "height": 844,
+        "avgLum": 181.33,
+        "distinctBuckets": 12,
+        "method": "readPixels"
+      },
+      "consoleErrors": 0,
+      "errorDetails": [],
+      "failedRequests": 0
+    }
+  ],
+  "e2e": [
+    {
+      "id": "TC-01",
+      "name": "Carga inicial sin errores ni recursos faltantes",
+      "status": "APROBADO",
+      "evidence": "sceneLoaded=true, errores=0"
+    },
+    {
+      "id": "TC-02",
+      "name": "Renderizado WebGL activo y escena visible",
+      "status": "APROBADO",
+      "evidence": "canvas=1440x900, avgLum=176.85, colores=18"
+    },
+    {
+      "id": "TC-03",
+      "name": "Navegación y teletransporte entre vistas",
+      "status": "APROBADO",
+      "evidence": "distE1=0m, distOverview=0m"
+    },
+    {
+      "id": "TC-04",
+      "name": "Estación 1: retroalimentación negativa y desbloqueo de Estación 2",
+      "status": "APROBADO",
+      "evidence": "bloqueaError=true, E1=true, unlockedUpTo=2"
+    },
+    {
+      "id": "TC-05",
+      "name": "Estación 2: diagnóstico y holograma en estado ámbar",
+      "status": "APROBADO",
+      "evidence": "E2=true, hologram=diagnosed"
+    },
+    {
+      "id": "TC-06",
+      "name": "Estación 3: consulta de fichas y verificación conceptual",
+      "status": "APROBADO",
+      "evidence": "fichasLeidas=3, E3=true"
+    },
+    {
+      "id": "TC-07",
+      "name": "Estación 4: refactorización y holograma en verde óptimo",
+      "status": "APROBADO",
+      "evidence": "E4=true, hologram=optimized"
+    },
+    {
+      "id": "TC-08",
+      "name": "Estación 5: métricas comparativas, reflexión y escala SUS",
+      "status": "APROBADO",
+      "evidence": "estaciones=5/5, scoreABP=96, SUS=92.5"
+    },
+    {
+      "id": "TC-09",
+      "name": "Exportación de telemetría JSON de sesión",
+      "status": "APROBADO",
+      "evidence": "estacionesExport=5, hologram=optimized"
+    },
+    {
+      "id": "TC-10",
+      "name": "Adaptabilidad responsiva en móvil (390×844)",
+      "status": "APROBADO",
+      "evidence": "scrollW=390px, innerW=390px, dockW=366px"
+    }
+  ],
+  "screenshots": [
+    {
+      "file": "fig2_vista_general_aula3d.png",
+      "bytes": 407076,
+      "canvasCheck": {
+        "ok": true,
+        "width": 1440,
+        "height": 900,
+        "avgLum": 176.85,
+        "distinctBuckets": 18,
+        "method": "readPixels"
+      },
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "fig3_estacion1_problema.png",
+      "bytes": 276332,
+      "canvasCheck": {
+        "ok": true,
+        "width": 1440,
+        "height": 900,
+        "avgLum": 215.17,
+        "distinctBuckets": 11,
+        "method": "readPixels"
+      },
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "fig4_estacion2_diagnostico.png",
+      "bytes": 215322,
+      "canvasCheck": {
+        "ok": true,
+        "width": 1440,
+        "height": 900,
+        "avgLum": 163.97,
+        "distinctBuckets": 13,
+        "method": "readPixels"
+      },
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "fig5_estacion3_investigacion.png",
+      "bytes": 236333,
+      "canvasCheck": {
+        "ok": true,
+        "width": 1440,
+        "height": 900,
+        "avgLum": 166.85,
+        "distinctBuckets": 16,
+        "method": "readPixels"
+      },
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "fig6_estacion4_resolucion.png",
+      "bytes": 281113,
+      "canvasCheck": {
+        "ok": true,
+        "width": 1440,
+        "height": 900,
+        "avgLum": 156.65,
+        "distinctBuckets": 17,
+        "method": "readPixels"
+      },
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "fig7_estacion5_validacion.png",
+      "bytes": 293254,
+      "canvasCheck": {
+        "ok": true,
+        "width": 1440,
+        "height": 900,
+        "avgLum": 160.34,
+        "distinctBuckets": 17,
+        "method": "readPixels"
+      },
+      "width": 1440,
+      "height": 900
+    },
+    {
+      "file": "anexo_vista_movil.png",
+      "bytes": 118582,
+      "canvasCheck": {
+        "ok": true,
+        "width": 390,
+        "height": 844,
+        "avgLum": 181.33,
+        "distinctBuckets": 12,
+        "method": "readPixels"
+      },
+      "width": 390,
+      "height": 844
+    }
+  ]
+}

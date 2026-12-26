@@ -1,0 +1,14 @@
+{
+  "name": "aula-virtual-3d-abp-programadores",
+  "version": "1.0.0",
+  "description": "Aula Virtual 3D interactiva para la enseñanza de Aprendizaje Basado en Problemas (ABP) usando Three.js y A-Frame. Grupo Programadores — ESPOCH FIE.",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "copy-vendor": "node -e \"const fs=require('fs');fs.mkdirSync('vendor',{recursive:true});fs.copyFileSync('node_modules/aframe/dist/aframe-v1.6.0.min.js','vendor/aframe.min.js');console.log('vendor/aframe.min.js listo');\""
+  },
+  "dependencies": {
+    "aframe": "^1.6.0"
+  },
+  "license": "MIT"
+}
