@@ -6,325 +6,100 @@
   <title>Exposición Tema 7 — Aula Virtual 3D para ABP | Grupo Programadores</title>
   <style>
     :root {
-      --navy: #0b3b60;
-      --blue: #1d63b8;
-      --cyan: #0891b2;
-      --green: #059669;
-      --amber: #d97706;
-      --red: #dc2626;
-      --dark: #0f172a;
-      --slate: #334155;
-      --muted: #64748b;
-      --bg: #f8fafc;
-      --border: #cbd5e1;
+      --navy: #0b3b60; --blue: #1d63b8; --cyan: #0891b2; --green: #059669;
+      --amber: #d97706; --red: #dc2626; --dark: #0f172a; --slate: #334155;
+      --muted: #64748b; --bg: #f8fafc; --border: #cbd5e1;
     }
-
     * { box-sizing: border-box; margin: 0; padding: 0; }
-
     body {
       font-family: "Segoe UI", system-ui, Arial, sans-serif;
-      background: #071929;
-      color: var(--dark);
-      height: 100vh;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      justify-content: center;
+      background: #071929; color: var(--dark); height: 100vh; overflow: hidden;
+      display: flex; flex-direction: column; align-items: center; justify-content: center;
     }
-
-    .deck {
-      position: relative;
-      width: 100vw;
-      height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
+    .deck { position: relative; width: 100vw; height: 100vh; display: flex; align-items: center; justify-content: center; }
     .slide {
-      display: none;
-      width: min(100vw, 177.78vh);
-      height: min(100vh, 56.25vw);
-      background: var(--bg);
-      position: relative;
-      padding: 4.5% 5.5% 5% 5.5%;
-      flex-direction: column;
-      justify-content: space-between;
-      box-shadow: 0 24px 60px rgba(0, 0, 0, 0.5);
-      overflow: hidden;
+      display: none; width: min(100vw, 177.78vh); height: min(100vh, 56.25vw);
+      background: var(--bg); position: relative; padding: 4.2% 5.2% 4.5% 5.2%;
+      flex-direction: column; justify-content: space-between;
+      box-shadow: 0 24px 60px rgba(0,0,0,0.5); overflow: hidden;
     }
-
     .slide.active { display: flex; }
-
     .slide.cover {
       background: linear-gradient(135deg, #07223a 0%, #0b3b60 55%, #1d63b8 100%);
-      color: #fff;
-      justify-content: center;
-      gap: 20px;
+      color: #fff; justify-content: center; gap: 20px;
     }
-
     .badge {
-      display: inline-block;
-      font-size: 13px;
-      font-weight: 700;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      padding: 6px 14px;
-      border-radius: 999px;
-      background: rgba(125, 211, 252, 0.18);
-      border: 1px solid rgba(125, 211, 252, 0.5);
-      color: #bae6fd;
-      width: fit-content;
+      display: inline-block; font-size: 13px; font-weight: 700; letter-spacing: 0.08em;
+      text-transform: uppercase; padding: 6px 14px; border-radius: 999px;
+      background: rgba(125,211,252,0.18); border: 1px solid rgba(125,211,252,0.5);
+      color: #bae6fd; width: fit-content;
     }
-
-    .slide h1 {
-      font-size: clamp(32px, 4.1vw, 58px);
-      line-height: 1.1;
-      font-weight: 800;
-      letter-spacing: -0.02em;
-    }
-
-    .slide.cover .sub {
-      font-size: clamp(16px, 1.8vw, 24px);
-      color: #dbeafe;
-      max-width: 78%;
-      line-height: 1.35;
-    }
-
+    .slide h1 { font-size: clamp(32px, 4.1vw, 56px); line-height: 1.1; font-weight: 800; letter-spacing: -0.02em; }
+    .slide.cover .sub { font-size: clamp(16px, 1.8vw, 24px); color: #dbeafe; max-width: 82%; line-height: 1.35; }
     .cover-meta {
-      margin-top: 24px;
-      border-top: 1px solid rgba(255, 255, 255, 0.25);
-      padding-top: 16px;
-      display: flex;
-      gap: 36px;
-      flex-wrap: wrap;
-      font-size: clamp(13px, 1.1vw, 16px);
-      color: #e2e8f0;
+      margin-top: 22px; border-top: 1px solid rgba(255,255,255,0.25); padding-top: 16px;
+      display: flex; gap: 32px; flex-wrap: wrap; font-size: clamp(13px, 1.1vw, 16px); color: #e2e8f0;
     }
-
     .slide-header {
-      display: flex;
-      justify-content: space-between;
-      align-items: flex-end;
-      border-bottom: 3px solid var(--navy);
-      padding-bottom: 10px;
-      margin-bottom: 16px;
+      display: flex; justify-content: space-between; align-items: flex-end;
+      border-bottom: 3px solid var(--navy); padding-bottom: 9px; margin-bottom: 14px;
     }
-
-    .slide-header .kicker {
-      font-size: 12px;
-      font-weight: 700;
-      text-transform: uppercase;
-      letter-spacing: 0.09em;
-      color: var(--blue);
-      margin-bottom: 4px;
-    }
-
-    .slide-header h2 {
-      font-size: clamp(22px, 2.5vw, 36px);
-      color: var(--navy);
-      line-height: 1.1;
-    }
-
-    .time-pill {
-      font-size: 13px;
-      font-weight: 700;
-      background: #e0f2fe;
-      color: var(--navy);
-      padding: 5px 12px;
-      border-radius: 999px;
-      white-space: nowrap;
-    }
-
-    .content {
-      flex: 1;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      min-height: 0;
-    }
-
-    .grid-2 {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 24px;
-      align-items: center;
-      height: 100%;
-    }
-
-    .grid-3 {
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      gap: 18px;
-    }
-
-    .grid-5 {
-      display: grid;
-      grid-template-columns: repeat(5, 1fr);
-      gap: 12px;
-    }
-
+    .slide-header .kicker { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.09em; color: var(--blue); margin-bottom: 3px; }
+    .slide-header h2 { font-size: clamp(22px, 2.4vw, 35px); color: var(--navy); line-height: 1.1; }
+    .time-pill { font-size: 13px; font-weight: 700; background: #e0f2fe; color: var(--navy); padding: 5px 12px; border-radius: 999px; white-space: nowrap; }
+    .content { flex: 1; display: flex; flex-direction: column; justify-content: center; min-height: 0; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 20px; align-items: center; height: 100%; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; }
+    .grid-5 { display: grid; grid-template-columns: repeat(5, 1fr); gap: 11px; }
     .card {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-top: 5px solid var(--navy);
-      border-radius: 12px;
-      padding: 18px 20px;
-      box-shadow: 0 6px 16px rgba(15, 23, 42, 0.06);
+      background: #fff; border: 1px solid var(--border); border-top: 5px solid var(--navy);
+      border-radius: 12px; padding: 16px 18px; box-shadow: 0 6px 16px rgba(15,23,42,0.06);
     }
-
-    .card.blue { border-top-color: var(--blue); }
-    .card.cyan { border-top-color: var(--cyan); }
-    .card.green { border-top-color: var(--green); }
-    .card.amber { border-top-color: var(--amber); }
+    .card.blue { border-top-color: var(--blue); } .card.cyan { border-top-color: var(--cyan); }
+    .card.green { border-top-color: var(--green); } .card.amber { border-top-color: var(--amber); }
     .card.red { border-top-color: var(--red); }
-
-    .card h3 {
-      font-size: clamp(16px, 1.4vw, 22px);
-      color: var(--navy);
-      margin-bottom: 8px;
-    }
-
-    .card p {
-      font-size: clamp(13px, 1.15vw, 17px);
-      color: var(--slate);
-      line-height: 1.4;
-    }
-
-    .big-num {
-      font-size: clamp(34px, 3.6vw, 54px);
-      font-weight: 800;
-      color: var(--blue);
-      line-height: 1;
-      margin-bottom: 6px;
-    }
-
-    .big-num.green { color: var(--green); }
-    .big-num.red { color: var(--red); }
-
+    .card h3 { font-size: clamp(16px, 1.35vw, 21px); color: var(--navy); margin-bottom: 7px; }
+    .card p { font-size: clamp(13px, 1.1vw, 16px); color: var(--slate); line-height: 1.38; }
+    .big-num { font-size: clamp(32px, 3.4vw, 50px); font-weight: 800; color: var(--blue); line-height: 1; margin-bottom: 6px; }
+    .big-num.green { color: var(--green); } .big-num.red { color: var(--red); }
     .slide-img {
-      width: 100%;
-      max-height: 58vh;
-      object-fit: contain;
-      border-radius: 10px;
-      border: 1px solid var(--border);
-      background: #fff;
-      box-shadow: 0 8px 22px rgba(15, 23, 42, 0.1);
+      width: 100%; max-height: 58vh; object-fit: contain; border-radius: 10px;
+      border: 1px solid var(--border); background: #fff; box-shadow: 0 8px 22px rgba(15,23,42,0.1);
     }
-
     .station-step {
-      background: #ffffff;
-      border: 1px solid var(--border);
-      border-radius: 12px;
-      padding: 16px 12px;
-      text-align: center;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-      align-items: center;
-      box-shadow: 0 4px 12px rgba(15, 23, 42, 0.05);
+      background: #fff; border: 1px solid var(--border); border-radius: 12px; padding: 15px 10px;
+      text-align: center; display: flex; flex-direction: column; gap: 7px; align-items: center;
+      box-shadow: 0 4px 12px rgba(15,23,42,0.05);
     }
-
-    .station-num {
-      width: 44px;
-      height: 44px;
-      border-radius: 50%;
-      color: #fff;
-      font-weight: 800;
-      font-size: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-
+    .station-num { width: 42px; height: 42px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 18px; display: flex; align-items: center; justify-content: center; }
     .station-step h4 { font-size: 15px; color: var(--navy); }
-    .station-step span { font-size: 13px; color: var(--muted); }
-
+    .station-step span { font-size: 12.5px; color: var(--muted); }
     .demo-banner {
-      background: linear-gradient(135deg, #0b3b60, #0891b2);
-      color: #fff;
-      border-radius: 14px;
-      padding: 20px 24px;
-      margin-bottom: 16px;
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      gap: 20px;
+      background: linear-gradient(135deg, #0b3b60, #0891b2); color: #fff; border-radius: 14px;
+      padding: 16px 22px; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; gap: 18px;
     }
-
-    .demo-banner strong { font-size: clamp(18px, 1.9vw, 28px); display: block; }
-    .demo-banner span { font-size: clamp(13px, 1.15vw, 17px); color: #cffafe; }
-
-    .kbd {
-      display: inline-block;
-      background: #0f172a;
-      color: #fff;
-      font-family: Consolas, monospace;
-      padding: 3px 9px;
-      border-radius: 6px;
-      font-size: 14px;
-      font-weight: 700;
-    }
-
-    .footer {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
-      border-top: 1px solid var(--border);
-      padding-top: 8px;
-      margin-top: 10px;
-      font-size: 12px;
-      color: var(--muted);
-    }
-
-    .controls {
-      position: fixed;
-      bottom: 14px;
-      right: 18px;
-      z-index: 100;
-      display: flex;
-      gap: 6px;
-      opacity: 0.7;
-      transition: opacity 0.2s;
-    }
-
+    .demo-banner strong { font-size: clamp(18px, 1.8vw, 26px); display: block; }
+    .demo-banner span { font-size: clamp(12.5px, 1.1vw, 16px); color: #cffafe; }
+    .kbd { display: inline-block; background: #0f172a; color: #fff; font-family: Consolas, monospace; padding: 2px 8px; border-radius: 6px; font-size: 13px; font-weight: 700; }
+    .footer { display: flex; justify-content: space-between; align-items: center; border-top: 1px solid var(--border); padding-top: 7px; margin-top: 8px; font-size: 12px; color: var(--muted); }
+    .controls { position: fixed; bottom: 14px; right: 18px; z-index: 100; display: flex; gap: 6px; opacity: 0.7; }
     .controls:hover { opacity: 1; }
-
-    .controls button {
-      background: rgba(15, 23, 42, 0.8);
-      color: #fff;
-      border: 1px solid rgba(255, 255, 255, 0.25);
-      border-radius: 6px;
-      padding: 5px 11px;
-      font-size: 12px;
-      cursor: pointer;
-    }
-
+    .controls button { background: rgba(15,23,42,0.8); color: #fff; border: 1px solid rgba(255,255,255,0.25); border-radius: 6px; padding: 5px 11px; font-size: 12px; cursor: pointer; }
     @media print {
       body { background: #fff; overflow: visible; height: auto; display: block; }
       .deck { display: block; width: auto; height: auto; }
-      .slide {
-        display: flex !important;
-        width: 100%;
-        height: 100vh;
-        box-shadow: none;
-        page-break-after: always;
-        break-after: page;
-      }
+      .slide { display: flex !important; width: 100%; height: 100vh; box-shadow: none; page-break-after: always; break-after: page; }
       .controls { display: none !important; }
     }
-
     @page { size: landscape; margin: 0; }
   </style>
 </head>
 <body>
   <main class="deck">
-    <!-- Diapositiva 1: Portada (0:00 - 0:35) -->
     <section class="slide cover active">
       <span class="badge">ESPOCH · FIE · Software · Tema 7</span>
       <h1>Aula Virtual 3D para<br/>Aprendizaje Basado en Problemas</h1>
-      <p class="sub">Experiencia inmersiva WebGL / WebXR con Three.js y A-Frame 1.6.0 · 100% offline</p>
+      <p class="sub">Monousuario y Multiusuario LAN (máx. 4/aula) · Three.js + A-Frame 1.6.0 · 100% offline</p>
       <div class="cover-meta">
         <div><strong>Grupo:</strong> Programadores</div>
         <div><strong>Asignatura:</strong> Entornos Virtuales de Aprendizaje (EVA)</div>
@@ -333,10 +108,9 @@
       </div>
     </section>
 
-    <!-- Diapositiva 2: Problema e Importancia (0:35 - 1:20) -->
     <section class="slide">
       <div class="slide-header">
-        <div><div class="kicker">Contexto y propósito</div><h2>¿Por qué un Aula 3D para ABP?</h2></div>
+        <div><div class="kicker">Contexto y propósito</div><h2>¿Por qué un Aula 3D colaborativa para ABP?</h2></div>
         <span class="time-pill">0:35 – 1:20</span>
       </div>
       <div class="content">
@@ -347,21 +121,20 @@
             <p>Las diapositivas estáticas no entrenan diagnóstico de incidentes reales.</p>
           </div>
           <div class="card blue">
-            <div class="big-num">ABP</div>
-            <h3>Caso antes de teoría</h3>
-            <p>Incidente crítico de Matrículas FIE con 640 usuarios concurrentes.</p>
+            <div class="big-num">4 / aula</div>
+            <h3>Colaboración real LAN</h3>
+            <p>Co-validación obligatoria (Autor + Revisor) y parches compartidos.</p>
           </div>
           <div class="card green">
             <div class="big-num green">0 $</div>
             <h3>Web abierta y offline</h3>
-            <p>Sin licencias, sin descargas pesadas y sin depender de internet.</p>
+            <p>Sin licencias, sin internet y con WebSocket RFC 6455 nativo.</p>
           </div>
         </div>
       </div>
       <div class="footer"><span>Grupo Programadores · ESPOCH</span><span>2 / 10</span></div>
     </section>
 
-    <!-- Diapositiva 3: Fundamento Pedagógico (1:20 - 2:30) -->
     <section class="slide">
       <div class="slide-header">
         <div><div class="kicker">Marco teórico</div><h2>Base pedagógica: ABP + CAMIL</h2></div>
@@ -370,26 +143,23 @@
       <div class="content">
         <div class="grid-2">
           <div class="card blue">
-            <h3>Aprendizaje Basado en Problemas</h3>
-            <p>Barrows (1996) · Hmelo-Silver (2004) · O'Grady (2012)</p>
-            <br/>
-            <p><strong>Meta:</strong> pasar de memorizar definiciones a formular hipótesis con evidencia real y defender decisiones.</p>
+            <h3>ABP en grupos pequeños</h3>
+            <p>Barrows (1996) · Hmelo-Silver (2004) · O'Grady (2012)</p><br/>
+            <p><strong>Clave:</strong> caso real de Matrículas FIE antes de teoría; máximo 4 usuarios por sala.</p>
           </div>
           <div class="card cyan">
             <h3>Modelo CAMIL + Affordances 3D</h3>
-            <p>Dalgarno & Lee (2010) · Makransky & Petersen (2021)</p>
-            <br/>
-            <p><strong>Claves:</strong> presencia espacial, agencia inmediata y baja carga cognitiva extrínseca.</p>
+            <p>Dalgarno &amp; Lee (2010) · Makransky &amp; Petersen (2021)</p><br/>
+            <p><strong>Clave:</strong> presencia con avatares 3D, agencia por parche y baja carga cognitiva.</p>
           </div>
         </div>
       </div>
       <div class="footer"><span>Grupo Programadores · ESPOCH</span><span>3 / 10</span></div>
     </section>
 
-    <!-- Diapositiva 4: Arquitectura Técnica (2:30 - 3:45) -->
     <section class="slide">
       <div class="slide-header">
-        <div><div class="kicker">Ingeniería del sistema</div><h2>Arquitectura en capas (Three.js + A-Frame)</h2></div>
+        <div><div class="kicker">Ingeniería del sistema</div><h2>Arquitectura de 4 capas (Three.js + A-Frame + WS)</h2></div>
         <span class="time-pill">2:30 – 3:45</span>
       </div>
       <div class="content" style="align-items:center;">
@@ -398,51 +168,48 @@
       <div class="footer"><span>Grupo Programadores · ESPOCH</span><span>4 / 10</span></div>
     </section>
 
-    <!-- Diapositiva 5: Mapa de las 5 estaciones (3:45 - 4:25) -->
     <section class="slide">
       <div class="slide-header">
-        <div><div class="kicker">Diseño espacial</div><h2>Las 5 estaciones del ciclo ABP</h2></div>
+        <div><div class="kicker">Diseño espacial y progresión</div><h2>Las 5 estaciones ABP y caída de latencia</h2></div>
         <span class="time-pill">3:45 – 4:25</span>
       </div>
-      <div class="content" style="gap:20px;">
+      <div class="content" style="gap:18px;">
         <div class="grid-5">
-          <div class="station-step"><div class="station-num" style="background:#1d63b8;">1</div><h4>Problema</h4><span>Hechos vs. suposiciones</span></div>
-          <div class="station-step"><div class="station-num" style="background:#dc2626;">2</div><h4>Diagnóstico</h4><span>Logs → holograma ámbar</span></div>
-          <div class="station-step"><div class="station-num" style="background:#d97706;">3</div><h4>Consulta</h4><span>3 fichas técnicas</span></div>
-          <div class="station-step"><div class="station-num" style="background:#0891b2;">4</div><h4>Solución</h4><span>Parches → holograma verde</span></div>
-          <div class="station-step"><div class="station-num" style="background:#059669;">5</div><h4>Validación</h4><span>Métricas, SUS y JSON</span></div>
+          <div class="station-step"><div class="station-num" style="background:#1d63b8;">1</div><h4>Problema</h4><span>Co-validación E1</span></div>
+          <div class="station-step"><div class="station-num" style="background:#dc2626;">2</div><h4>Diagnóstico</h4><span>Logs → ámbar</span></div>
+          <div class="station-step"><div class="station-num" style="background:#d97706;">3</div><h4>Consulta</h4><span>3 fichas + quiz</span></div>
+          <div class="station-step"><div class="station-num" style="background:#0891b2;">4</div><h4>Solución</h4><span>3 parches en vivo</span></div>
+          <div class="station-step"><div class="station-num" style="background:#059669;">5</div><h4>Validación</h4><span>Roles, SUS y JSON</span></div>
         </div>
         <div class="card" style="text-align:center;border-top-color:#0b3b60;padding:14px;">
-          <p><strong>Caso central:</strong> Latencia <strong style="color:#dc2626;">8 400 ms → <span style="color:#059669;">145 ms</span></strong> · Errores 503 <strong style="color:#dc2626;">34% → <span style="color:#059669;">0.2%</span></strong> · CPU BD <strong style="color:#dc2626;">98% → <span style="color:#059669;">24%</span></strong></p>
+          <p><strong>Recuperación progresiva:</strong> <strong style="color:#dc2626;">8 400 ms</strong> → SQL <strong style="color:#d97706;">2 900 ms</strong> → Pool <strong style="color:#0891b2;">680 ms</strong> → Redis <strong style="color:#059669;">145 ms</strong></p>
         </div>
       </div>
       <div class="footer"><span>Grupo Programadores · ESPOCH</span><span>5 / 10</span></div>
     </section>
 
-    <!-- Diapositiva 6: DEMO EN VIVO + Respaldo visual (4:25 - 7:10) -->
     <section class="slide">
       <div class="slide-header">
-        <div><div class="kicker">Demostración práctica</div><h2>Recorrido en vivo: http://127.0.0.1:8080</h2></div>
+        <div><div class="kicker">Demostración práctica</div><h2>Demo en vivo: http://127.0.0.1:3000</h2></div>
         <span class="time-pill">4:25 – 7:10</span>
       </div>
       <div class="content">
         <div class="demo-banner">
           <div>
             <strong>Demo en vivo (2 min 45 s)</strong>
-            <span>Secuencia: <span class="kbd">0</span> Vista general → <span class="kbd">1</span> Problema → <span class="kbd">2</span> Diagnóstico → <span class="kbd">4</span> Solución → <span class="kbd">5</span> Validación</span>
+            <span><span class="kbd">P</span> Ver Problema · <span class="kbd">1</span>–<span class="kbd">2</span> Co-validación · <span class="kbd">4</span> Parches · <span class="kbd">5</span> Contribuciones</span>
           </div>
           <div style="text-align:right;"><strong>Plan B listo</strong><span>Capturas reales abajo</span></div>
         </div>
         <div class="grid-3">
-          <img class="slide-img" style="max-height:36vh;" src="../evidencias/fig2_vista_general_aula3d.png" alt="Vista general inicial" />
-          <img class="slide-img" style="max-height:36vh;" src="../evidencias/fig4_estacion2_diagnostico.png" alt="Estación 2 diagnóstico" />
-          <img class="slide-img" style="max-height:36vh;" src="../evidencias/fig6_estacion4_resolucion.png" alt="Estación 4 solución" />
+          <img class="slide-img" style="max-height:36vh;" src="../evidencias/vista_problema_general_3d.png" alt="Vista general con pizarra panorámica" />
+          <img class="slide-img" style="max-height:36vh;" src="../evidencias/panel_ver_problema_progreso.png" alt="Panel Ver Problema 2/3 parches" />
+          <img class="slide-img" style="max-height:36vh;" src="../evidencias/multi_colaboracion_pendiente.png" alt="Co-validación en vivo y avatar 3D" />
         </div>
       </div>
       <div class="footer"><span>Grupo Programadores · ESPOCH</span><span>6 / 10</span></div>
     </section>
 
-    <!-- Diapositiva 7: Pruebas y Rendimiento (7:10 - 8:15) -->
     <section class="slide">
       <div class="slide-header">
         <div><div class="kicker">Ambientes de pruebas</div><h2>Rendimiento real: Chrome vs. Edge</h2></div>
@@ -454,39 +221,25 @@
       <div class="footer"><span>Grupo Programadores · ESPOCH</span><span>7 / 10</span></div>
     </section>
 
-    <!-- Diapositiva 8: Resultados E2E (8:15 - 9:00) -->
     <section class="slide">
       <div class="slide-header">
-        <div><div class="kicker">Calidad y verificación</div><h2>Validación automatizada (CDP)</h2></div>
+        <div><div class="kicker">Calidad y colaboración</div><h2>Validación E2E + Multiusuario LAN</h2></div>
         <span class="time-pill">8:15 – 9:00</span>
       </div>
       <div class="content">
-        <div class="grid-3" style="margin-bottom:18px;">
-          <div class="card green" style="text-align:center;">
-            <div class="big-num green">10 / 10</div>
-            <h3>Casos E2E</h3>
-            <p>Flujo ABP completo aprobado</p>
-          </div>
-          <div class="card blue" style="text-align:center;">
-            <div class="big-num">0</div>
-            <h3>Errores de consola</h3>
-            <p>En Chrome y Edge (6 perfiles)</p>
-          </div>
-          <div class="card cyan" style="text-align:center;">
-            <div class="big-num" style="color:var(--cyan);">127</div>
-            <h3>Draw calls</h3>
-            <p>5 324 triángulos · 8.77 MB heap</p>
-          </div>
+        <div class="grid-3" style="margin-bottom:16px;">
+          <div class="card green" style="text-align:center;"><div class="big-num green">10 / 10</div><h3>E2E Monousuario</h3><p>scoreABP 96 · SUS 92.5</p></div>
+          <div class="card blue" style="text-align:center;"><div class="big-num">7 / 7</div><h3>Pruebas LAN</h3><p>Máx. 4/aula · Co-validación</p></div>
+          <div class="card cyan" style="text-align:center;"><div class="big-num" style="color:var(--cyan);">0</div><h3>Errores consola</h3><p>149 draws · 5 488 tris</p></div>
         </div>
         <div class="grid-2" style="height:auto;">
-          <img class="slide-img" style="max-height:31vh;" src="../evidencias/fig5_estacion3_investigacion.png" alt="Holograma ámbar Estación 3" />
-          <img class="slide-img" style="max-height:31vh;" src="../evidencias/fig7_estacion5_validacion.png" alt="Holograma verde Estación 5" />
+          <img class="slide-img" style="max-height:31vh;" src="../evidencias/multi_selector_avatar.png" alt="Selector Mono/Multi y avatar" />
+          <img class="slide-img" style="max-height:31vh;" src="../evidencias/multi_estacion5_contribuciones.png" alt="Roles y contribuciones E5" />
         </div>
       </div>
       <div class="footer"><span>Grupo Programadores · ESPOCH</span><span>8 / 10</span></div>
     </section>
 
-    <!-- Diapositiva 9: Conclusiones y Mejoras (9:00 - 9:40) -->
     <section class="slide">
       <div class="slide-header">
         <div><div class="kicker">Cierre técnico</div><h2>Conclusiones y siguientes pasos</h2></div>
@@ -496,26 +249,25 @@
         <div class="grid-2">
           <div class="card green">
             <h3>Conclusiones clave</h3>
-            <p>1. ABP + 3D enlaza decisiones con impacto visual real.</p><br/>
-            <p>2. Instancia única <strong>AFRAME.THREE</strong>: carga de 105–408 ms.</p><br/>
-            <p>3. 100% offline y adaptable hasta móvil (390×844).</p>
+            <p>1. Pizarra + Ver Problema eliminan ambigüedad visual.</p><br/>
+            <p>2. Colaboración real: co-validación y parches repartidos.</p><br/>
+            <p>3. Carga de 120–472 ms, 100% offline en LAN.</p>
           </div>
           <div class="card amber">
             <h3>Trabajo futuro</h3>
-            <p>1. Multiusuario en tiempo real con WebSockets.</p><br/>
-            <p>2. <em>InstancedMesh</em> para bajar de 60 draw calls.</p><br/>
-            <p>3. Piloto SUS con ≥20 estudiantes reales.</p>
+            <p>1. Persistencia de salas en SQLite.</p><br/>
+            <p>2. Audio de equipo opcional con WebRTC.</p><br/>
+            <p>3. Piloto SUS real con ≥20 estudiantes.</p>
           </div>
         </div>
       </div>
       <div class="footer"><span>Grupo Programadores · ESPOCH</span><span>9 / 10</span></div>
     </section>
 
-    <!-- Diapositiva 10: Cierre y Preguntas (9:40 - 10:00) -->
     <section class="slide cover" style="text-align:center;align-items:center;">
       <span class="badge">Fin de la exposición · 10:00 min</span>
       <h1>¿Preguntas?</h1>
-      <p class="sub" style="text-align:center;">Aula Virtual 3D para ABP · Three.js + A-Frame 1.6.0</p>
+      <p class="sub" style="text-align:center;">Aula Virtual 3D para ABP · Three.js + A-Frame 1.6.0 · LAN Colaborativo</p>
       <div class="cover-meta" style="justify-content:center;">
         <div><strong>Grupo Programadores</strong></div>
         <div>Gael Rivera · Olmer Armijos · Génesis Vásconez · Allison Jaramillo</div>
@@ -531,10 +283,7 @@
   <script>
     const slides = Array.from(document.querySelectorAll('.slide'));
     let idx = 0;
-    function show(n) {
-      idx = Math.max(0, Math.min(slides.length - 1, n));
-      slides.forEach((s, i) => s.classList.toggle('active', i === idx));
-    }
+    function show(n) { idx = Math.max(0, Math.min(slides.length - 1, n)); slides.forEach((s, i) => s.classList.toggle('active', i === idx)); }
     document.getElementById('prev').onclick = () => show(idx - 1);
     document.getElementById('next').onclick = () => show(idx + 1);
     window.addEventListener('keydown', (e) => {

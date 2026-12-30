@@ -377,7 +377,7 @@ async function runE2ETests(cdp) {
       const dist1 = Math.hypot(p1.x - 0, p1.z - (-2.0));
       window.ABPApp.teleportToPreset(0, true);
       const p0 = document.getElementById('student-rig').object3D.position;
-      const dist0 = Math.hypot(p0.x - 2.6, p0.z - 5.8);
+      const dist0 = Math.hypot(p0.x - 2.4, p0.z - 5.9);
       return { ok: dist1 < 0.05 && dist0 < 0.05, dist1: Number(dist1.toFixed(3)), dist0: Number(dist0.toFixed(3)) };
     })()
   `);
@@ -459,7 +459,7 @@ async function runE2ETests(cdp) {
     `fichasLeidas=${s3Res.readCount}, E3=${s3Res.completed3}`
   );
 
-  // TC-07: Estación 4 — aplicar 3 correcciones y holograma -> optimized
+  // TC-07: Estación 4 — aplicación progresiva de los 3 parches y caída de latencia 8400->2900->680->145
   const s4Res = await cdp.eval(`
     (() => {
       window.ABPApp.openStation(4, true);
@@ -467,19 +467,27 @@ async function runE2ETests(cdp) {
         const el = document.querySelector('input[name="' + name + '"][value="' + val + '"]');
         el.checked = true; el.dispatchEvent(new Event('change'));
       };
-      sel('fix-fix1', 'b');
-      sel('fix-fix2', 'a');
-      sel('fix-fix3', 'a');
-      document.getElementById('btn-verify-s4').click();
+      const clickPatch = (id) => document.querySelector('button[data-apply-fix="' + id + '"]').click();
+      const l0 = window.ABPApp.getState().liveMetrics.latencyMs;
+      sel('fix-fix1', 'b'); clickPatch('fix1');
+      const l1 = window.ABPApp.getState().liveMetrics.latencyMs;
+      sel('fix-fix2', 'a'); clickPatch('fix2');
+      const l2 = window.ABPApp.getState().liveMetrics.latencyMs;
+      sel('fix-fix3', 'a'); clickPatch('fix3');
       const st = window.ABPApp.getState();
-      return { completed4: st.completed.includes(4), hologram: st.hologramState, unlocked: st.unlockedUpTo };
+      return {
+        completed4: st.completed.includes(4),
+        hologram: st.hologramState,
+        progression: [l0, l1, l2, st.liveMetrics.latencyMs],
+        okSeq: l0 === 8400 && l1 === 2900 && l2 === 680 && st.liveMetrics.latencyMs === 145
+      };
     })()
   `);
   push(
     'TC-07',
-    'Estación 4: refactorización y holograma en verde óptimo',
-    s4Res.completed4 && s4Res.hologram === 'optimized',
-    `E4=${s4Res.completed4}, hologram=${s4Res.hologram}`
+    'Estación 4: 3 parches progresivos y holograma verde óptimo',
+    s4Res.completed4 && s4Res.hologram === 'optimized' && s4Res.okSeq,
+    `E4=${s4Res.completed4}, hologram=${s4Res.hologram}, latencias=${s4Res.progression.join('->')}ms`
   );
 
   // TC-08: Estación 5 — reflexión + cálculo SUS + finalización ABP

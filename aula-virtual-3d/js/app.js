@@ -1,17 +1,37 @@
 (function () {
   'use strict';
 
-  const { ABP_CASE, STATIONS, CAMERA_PRESETS } = window.ABP_DATA;
+  const { ABP_CASE, PROBLEM_OVERVIEW, computeLiveSystemMetrics, STATIONS, CAMERA_PRESETS } = window.ABP_DATA;
+  const MP = window.ABPMultiplayer;
 
   const STORAGE_KEY = 'abp_aula3d_state_v1';
+  const PROFILE_KEY = 'abp_aula3d_profile_v1';
 
   const state = {
     started: false,
+    mode: 'single', // single | multi
+    selectedRoomId: 'auto',
+    profile: {
+      name: '',
+      avatar: {
+        shirt: '#1d63b8',
+        skin: '#f1c27d',
+        accessory: 'glasses'
+      }
+    },
+    avatarDraft: null,
+    roomState: null,
     currentStationId: null,
+    problemModalOpen: false,
     unlockedUpTo: 1,
     completed: new Set(),
-    hologramState: 'faulty', // faulty | diagnosed | optimized
+    hologramState: 'faulty', // faulty | diagnosed | partial | optimized
     readCards: new Set(),
+    appliedFixes: {},        // fixId -> { byName, color, ts }
+    pendingProposals: {},    // stationId -> { byId, byName, color, ts }
+    draftAuthors: {},        // key -> { byId, byName, color }
+    timeline: [],            // [{ ts, byName, color, text }]
+    chat: [],                // [{ ts, byId, byName, color, text }]
     draft: {
       facts: {},
       problemOption: null,
@@ -31,8 +51,99 @@
   let toastTimer = null;
   const el = {};
 
+  function escapeHtml(text) {
+    return String(text || '')
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function accessoryLabel(key) {
+    const found = MP && MP.ACCESSORIES ? MP.ACCESSORIES.find((a) => a.value === key) : null;
+    return found ? found.label : 'Ninguno';
+  }
+
+  function isCollabActive() {
+    return state.mode === 'multi' && state.roomState && state.roomState.userCount >= 2;
+  }
+
+  function getMyDisplayName() {
+    return String(state.profile.name || '').trim() || 'Estudiante';
+  }
+
+  function addLocalTimeline(text) {
+    state.timeline.push({
+      ts: new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit', second: '2-digit' }),
+      byName: getMyDisplayName(),
+      color: state.profile.avatar.shirt || '#1d63b8',
+      text
+    });
+    if (state.timeline.length > 12) {
+      state.timeline.splice(0, state.timeline.length - 12);
+    }
+  }
+
+  function authorBadgeHtml(key) {
+    if (state.mode !== 'multi') return '';
+    const meta = state.draftAuthors && state.draftAuthors[key];
+    if (!meta || !meta.byName) return '';
+    return `<span class="draft-author-badge" style="background:${escapeHtml(meta.color || '#1d63b8')}">${escapeHtml(meta.byName)}</span>`;
+  }
+
   function cacheElements() {
     el.welcome = document.getElementById('welcome-overlay');
+    el.welcomeError = document.getElementById('welcome-error');
+    el.modeSingle = document.getElementById('mode-btn-single');
+    el.modeMulti = document.getElementById('mode-btn-multi');
+    el.singleInfoPanel = document.getElementById('single-info-panel');
+    el.roomsPanel = document.getElementById('rooms-panel');
+    el.roomsList = document.getElementById('rooms-list');
+    el.roomsLanHint = document.getElementById('rooms-lan-hint');
+    el.btnRoomsRefresh = document.getElementById('btn-rooms-refresh');
+    el.btnRoomNew = document.getElementById('btn-room-new');
+
+    el.avatarPreview = document.getElementById('avatar-preview');
+    el.playerNameInput = document.getElementById('player-name-input');
+    el.shirtSwatches = document.getElementById('shirt-swatches');
+    el.skinSwatches = document.getElementById('skin-swatches');
+    el.accessoryPills = document.getElementById('accessory-pills');
+
+    el.avatarModalBackdrop = document.getElementById('avatar-modal-backdrop');
+    el.avatarModalClose = document.getElementById('avatar-modal-close');
+    el.btnAvatar = document.getElementById('btn-avatar');
+    el.btnAvatarCancel = document.getElementById('btn-avatar-cancel');
+    el.btnAvatarSave = document.getElementById('btn-avatar-save');
+    el.modalAvatarPreview = document.getElementById('modal-avatar-preview');
+    el.modalPlayerName = document.getElementById('modal-player-name');
+    el.modalShirtSwatches = document.getElementById('modal-shirt-swatches');
+    el.modalSkinSwatches = document.getElementById('modal-skin-swatches');
+    el.modalAccessoryPills = document.getElementById('modal-accessory-pills');
+
+    el.btnProblem = document.getElementById('btn-problem');
+    el.problemModalBackdrop = document.getElementById('problem-modal-backdrop');
+    el.problemModalBody = document.getElementById('problem-modal-body');
+    el.problemModalClose = document.getElementById('problem-modal-close');
+    el.btnProblemCloseAlt = document.getElementById('btn-problem-close-alt');
+
+    el.proposalBanner = document.getElementById('proposal-banner');
+    el.proposalBannerText = document.getElementById('proposal-banner-text');
+    el.btnProposalReview = document.getElementById('btn-proposal-review');
+
+    el.roomPill = document.getElementById('room-pill');
+    el.teamPanel = document.getElementById('team-panel');
+    el.teamRoomTitle = document.getElementById('team-room-title');
+    el.teamRoomCap = document.getElementById('team-room-cap');
+    el.teamLanBox = document.getElementById('team-lan-box');
+    el.teamLanUrl = document.getElementById('team-lan-url');
+    el.btnCopyLan = document.getElementById('btn-copy-lan');
+    el.teamMemberList = document.getElementById('team-member-list');
+    el.teamChatLog = document.getElementById('team-chat-log');
+    el.teamChatForm = document.getElementById('team-chat-form');
+    el.teamChatInput = document.getElementById('team-chat-input');
+    el.btnTeamClose = document.getElementById('btn-team-close');
+
     el.btnStart = document.getElementById('btn-start');
     el.btnReset = document.getElementById('btn-reset');
     el.btnTelemetry = document.getElementById('btn-telemetry');
@@ -53,6 +164,7 @@
     el.scene = document.getElementById('abp-scene');
     el.rig = document.getElementById('student-rig');
     el.hologram = document.getElementById('arch-hologram');
+    el.masterBoard = document.getElementById('problem-master-board');
   }
 
   function showToast(msg, type) {
@@ -63,16 +175,57 @@
     clearTimeout(toastTimer);
     toastTimer = setTimeout(() => {
       el.toast.classList.add('hidden');
-    }, 3400);
+    }, 3600);
+  }
+
+  function showWelcomeError(msg) {
+    if (!el.welcomeError) return;
+    if (!msg) {
+      el.welcomeError.classList.add('hidden');
+      el.welcomeError.textContent = '';
+      return;
+    }
+    el.welcomeError.textContent = msg;
+    el.welcomeError.classList.remove('hidden');
+  }
+
+  function saveProfile() {
+    try {
+      localStorage.setItem(PROFILE_KEY, JSON.stringify(state.profile));
+    } catch {
+      /* almacenamiento opcional */
+    }
+  }
+
+  function loadProfile() {
+    try {
+      const raw = localStorage.getItem(PROFILE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      if (saved && typeof saved === 'object') {
+        state.profile.name = String(saved.name || '').slice(0, 24);
+        if (saved.avatar && typeof saved.avatar === 'object') {
+          state.profile.avatar = {
+            shirt: saved.avatar.shirt || '#1d63b8',
+            skin: saved.avatar.skin || '#f1c27d',
+            accessory: saved.avatar.accessory || 'glasses'
+          };
+        }
+      }
+    } catch {
+      /* ignorar */
+    }
   }
 
   function saveState() {
+    if (state.mode === 'multi') return;
     try {
       const payload = {
         unlockedUpTo: state.unlockedUpTo,
         completed: Array.from(state.completed),
         hologramState: state.hologramState,
         readCards: Array.from(state.readCards),
+        appliedFixes: state.appliedFixes,
         susScore: state.susScore,
         finalScore: state.finalScore,
         reflection: state.draft.reflection
@@ -93,6 +246,7 @@
         state.completed = new Set(Array.isArray(saved.completed) ? saved.completed : []);
         state.hologramState = saved.hologramState || 'faulty';
         state.readCards = new Set(Array.isArray(saved.readCards) ? saved.readCards : []);
+        state.appliedFixes = saved.appliedFixes && typeof saved.appliedFixes === 'object' ? saved.appliedFixes : {};
         state.susScore = saved.susScore ?? null;
         state.finalScore = saved.finalScore || 0;
         state.draft.reflection = saved.reflection || '';
@@ -102,18 +256,480 @@
     }
   }
 
-  function updateHologramVisual() {
-    if (el.hologram) {
-      el.hologram.setAttribute('architecture-hologram', 'state', state.hologramState);
+  function emitFocus(focus) {
+    if (state.mode === 'multi' && MP && MP.isConnected()) {
+      MP.sendFocus(focus);
     }
-    if (el.holoPill) {
-      el.holoPill.className = 'holo-pill ' + state.hologramState;
-      const labels = {
-        faulty: 'Sistema: CRÍTICO (8 400 ms)',
-        diagnosed: 'Sistema: DIAGNOSTICADO',
-        optimized: 'Sistema: ÓPTIMO (145 ms)'
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Personalizadores de avatar                                          */
+  /* ------------------------------------------------------------------ */
+  function buildCustomizerControls(targets, getProfile, onChange) {
+    const { shirtContainer, skinContainer, accContainer, nameInput, previewCanvas } = targets;
+
+    function refresh() {
+      const prof = getProfile();
+      if (nameInput && nameInput.value !== prof.name) {
+        nameInput.value = prof.name;
+      }
+      shirtContainer.querySelectorAll('.swatch-btn').forEach((b) => {
+        b.classList.toggle('selected', b.dataset.value === prof.avatar.shirt);
+      });
+      skinContainer.querySelectorAll('.swatch-btn').forEach((b) => {
+        b.classList.toggle('selected', b.dataset.value === prof.avatar.skin);
+      });
+      accContainer.querySelectorAll('.acc-pill').forEach((b) => {
+        b.classList.toggle('selected', b.dataset.value === prof.avatar.accessory);
+      });
+      if (MP && previewCanvas) {
+        MP.renderAvatarPreview(previewCanvas, prof.name || 'Estudiante', prof.avatar);
+      }
+    }
+
+    shirtContainer.innerHTML = '';
+    MP.SHIRTS.forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch-btn';
+      btn.dataset.value = opt.value;
+      btn.title = opt.label;
+      btn.style.background = opt.value;
+      btn.onclick = () => {
+        getProfile().avatar.shirt = opt.value;
+        refresh();
+        if (onChange) onChange();
       };
-      el.holoPill.textContent = labels[state.hologramState] || labels.faulty;
+      shirtContainer.appendChild(btn);
+    });
+
+    skinContainer.innerHTML = '';
+    MP.SKINS.forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'swatch-btn';
+      btn.dataset.value = opt.value;
+      btn.title = opt.label;
+      btn.style.background = opt.value;
+      btn.onclick = () => {
+        getProfile().avatar.skin = opt.value;
+        refresh();
+        if (onChange) onChange();
+      };
+      skinContainer.appendChild(btn);
+    });
+
+    accContainer.innerHTML = '';
+    MP.ACCESSORIES.forEach((opt) => {
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'acc-pill';
+      btn.dataset.value = opt.value;
+      btn.textContent = opt.label;
+      btn.onclick = () => {
+        getProfile().avatar.accessory = opt.value;
+        refresh();
+        if (onChange) onChange();
+      };
+      accContainer.appendChild(btn);
+    });
+
+    if (nameInput) {
+      nameInput.addEventListener('input', (e) => {
+        getProfile().name = e.target.value.slice(0, 24);
+        if (MP && previewCanvas) {
+          MP.renderAvatarPreview(previewCanvas, getProfile().name || 'Estudiante', getProfile().avatar);
+        }
+        if (onChange) onChange();
+      });
+    }
+
+    return { refresh };
+  }
+
+  let welcomeCustomizer = null;
+  let modalCustomizer = null;
+
+  function openAvatarModal() {
+    state.avatarDraft = {
+      name: state.profile.name,
+      avatar: { ...state.profile.avatar }
+    };
+    if (modalCustomizer) modalCustomizer.refresh();
+    el.avatarModalBackdrop.classList.remove('hidden');
+  }
+
+  function closeAvatarModal() {
+    if (el.avatarModalBackdrop) el.avatarModalBackdrop.classList.add('hidden');
+    state.avatarDraft = null;
+  }
+
+  function updateProfile(nextName, nextAvatar) {
+    const cleanName = String(nextName || '').trim().slice(0, 24) || 'Estudiante';
+    state.profile.name = cleanName;
+    if (nextAvatar && typeof nextAvatar === 'object') {
+      state.profile.avatar = {
+        shirt: nextAvatar.shirt || state.profile.avatar.shirt,
+        skin: nextAvatar.skin || state.profile.avatar.skin,
+        accessory: nextAvatar.accessory || state.profile.avatar.accessory
+      };
+    }
+    saveProfile();
+    if (welcomeCustomizer) welcomeCustomizer.refresh();
+    if (state.mode === 'multi' && MP && MP.isConnected()) {
+      MP.updateAvatar(state.profile.name, state.profile.avatar);
+    }
+    updateTeamUI();
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Selector de modo y gestión de aulas (máx. 4)                        */
+  /* ------------------------------------------------------------------ */
+  function setMode(mode) {
+    state.mode = mode === 'multi' ? 'multi' : 'single';
+    const isMulti = state.mode === 'multi';
+    if (el.modeSingle) {
+      el.modeSingle.classList.toggle('active', !isMulti);
+      el.modeSingle.setAttribute('aria-selected', String(!isMulti));
+    }
+    if (el.modeMulti) {
+      el.modeMulti.classList.toggle('active', isMulti);
+      el.modeMulti.setAttribute('aria-selected', String(isMulti));
+    }
+    if (el.singleInfoPanel) el.singleInfoPanel.classList.toggle('hidden', isMulti);
+    if (el.roomsPanel) el.roomsPanel.classList.toggle('hidden', !isMulti);
+    if (el.btnStart) {
+      el.btnStart.textContent = isMulti ? 'Entrar al Aula Multiusuario' : 'Ingresar al Aula 3D';
+    }
+    showWelcomeError('');
+    if (isMulti) {
+      refreshRoomsList();
+    }
+  }
+
+  function renderRoomsList(data) {
+    if (!el.roomsList) return;
+    const rooms = (data && data.rooms) || [];
+    const maxUsers = (data && data.maxUsersPerRoom) || 4;
+    let html = `
+      <button type="button" class="room-option ${state.selectedRoomId === 'auto' ? 'selected' : ''}" data-room-choice="auto">
+        <div>
+          <strong>Asignación automática</strong>
+          <small>Entra a la primera aula con cupo o crea una nueva</small>
+        </div>
+        <span class="room-cap-badge">Auto</span>
+      </button>`;
+
+    if (state.selectedRoomId === 'new') {
+      html += `
+        <button type="button" class="room-option selected" data-room-choice="new">
+          <div>
+            <strong>Crear nueva aula</strong>
+            <small>Se abrirá una sala vacía (0/${maxUsers})</small>
+          </div>
+          <span class="room-cap-badge">Nueva</span>
+        </button>`;
+    }
+
+    rooms.forEach((r) => {
+      const names = r.memberNames && r.memberNames.length ? r.memberNames.join(', ') : 'Sin usuarios activos';
+      const isSelected = state.selectedRoomId === r.id;
+      html += `
+        <button type="button" class="room-option ${isSelected ? 'selected' : ''}" data-room-choice="${escapeHtml(r.id)}" ${r.isFull ? 'disabled' : ''}>
+          <div>
+            <strong>${escapeHtml(r.name)} (${r.completedCount}/5 est.)</strong>
+            <small>${escapeHtml(names)}</small>
+          </div>
+          <span class="room-cap-badge ${r.isFull ? 'full' : ''}">${r.isFull ? 'LLENA ' : ''}${r.userCount}/${r.maxUsers}</span>
+        </button>`;
+    });
+
+    el.roomsList.innerHTML = html;
+    el.roomsList.querySelectorAll('button[data-room-choice]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        state.selectedRoomId = btn.dataset.roomChoice;
+        renderRoomsList(data);
+      });
+    });
+
+    if (el.roomsLanHint) {
+      const urls = (data && data.lanUrls) || [];
+      if (urls.length > 0) {
+        el.roomsLanHint.innerHTML = `Otros equipos en tu Wi-Fi/LAN pueden entrar por <strong>${escapeHtml(urls[urls.length - 1])}</strong>`;
+      } else {
+        el.roomsLanHint.textContent = 'Para compartir en red LAN, inicia server.js y usa la IP que imprime la consola.';
+      }
+    }
+  }
+
+  async function refreshRoomsList() {
+    if (!MP || !el.roomsList) return;
+    try {
+      const data = await MP.fetchRooms();
+      if (
+        state.selectedRoomId !== 'auto' &&
+        state.selectedRoomId !== 'new' &&
+        !data.rooms.some((r) => r.id === state.selectedRoomId && !r.isFull)
+      ) {
+        state.selectedRoomId = 'auto';
+      }
+      renderRoomsList(data);
+    } catch {
+      el.roomsList.innerHTML = `<div class="rooms-lan-hint">No se pudo consultar el servidor de aulas. Ejecuta <code>node server.js</code> para usar Multiusuario.</div>`;
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Sincronización de sala, co-validación y chat                        */
+  /* ------------------------------------------------------------------ */
+  function applyRoomState(room, eventInfo) {
+    if (!room) return;
+    state.roomState = room;
+
+    if (room.abp) {
+      state.unlockedUpTo = Math.max(1, Math.min(5, room.abp.unlockedUpTo || 1));
+      state.completed = new Set(Array.isArray(room.abp.completed) ? room.abp.completed : []);
+      state.hologramState = room.abp.hologramState || 'faulty';
+      state.readCards = new Set(Array.isArray(room.abp.readCards) ? room.abp.readCards : []);
+      state.appliedFixes = room.abp.appliedFixes || {};
+      state.pendingProposals = room.abp.pendingProposals || {};
+      state.draftAuthors = room.abp.draftAuthors || {};
+      state.timeline = Array.isArray(room.abp.timeline) ? room.abp.timeline : [];
+      state.chat = Array.isArray(room.abp.chat) ? room.abp.chat : [];
+
+      // Sincronizar borradores compartidos en vivo
+      const dr = room.abp.drafts;
+      if (dr) {
+        if (dr[1]) {
+          state.draft.facts = { ...(dr[1].facts || {}) };
+          if (dr[1].problemOption !== undefined) state.draft.problemOption = dr[1].problemOption;
+        }
+        if (dr[2]) {
+          state.draft.hypotheses = new Set(Array.isArray(dr[2].hypotheses) ? dr[2].hypotheses : []);
+        }
+        if (dr[3] && dr[3].quizOption !== undefined) {
+          state.draft.quizOption = dr[3].quizOption;
+        }
+        if (dr[4]) {
+          state.draft.fixes = { ...(dr[4].fixes || {}) };
+        }
+      }
+    }
+
+    updateDockAndProgress();
+    updateTeamUI();
+    updateProposalBanner();
+
+    if (eventInfo) {
+      if (eventInfo.kind === 'proposal_created') {
+        const selfId = MP ? MP.getSelfId() : null;
+        if (eventInfo.byId !== selfId) {
+          showToast(`${eventInfo.by} propuso solución en E${eventInfo.stationId}. ¡Revísala y confírmala!`, 'success');
+        } else {
+          showToast(`Propuesta enviada en E${eventInfo.stationId}. Esperando confirmación de un compañero.`, 'success');
+        }
+      } else if (eventInfo.kind === 'station_confirmed') {
+        showToast(`${eventInfo.by} confirmó la propuesta de ${eventInfo.authorName} en E${eventInfo.stationId}.`, 'success');
+      } else if (eventInfo.kind === 'fix_applied') {
+        showToast(`${eventInfo.by} aplicó ${eventInfo.fixLabel}. ¡Observa el holograma 3D!`, 'success');
+      } else if (eventInfo.kind === 'station_complete') {
+        showToast(`${eventInfo.by} completó la Estación ${eventInfo.stationId}.`, 'success');
+      } else if (eventInfo.kind === 'card_read') {
+        showToast(`${eventInfo.by} consultó una ficha técnica en Estación 3.`, 'success');
+      } else if (eventInfo.kind === 'room_reset') {
+        showToast(`${eventInfo.by} reinició el progreso de ${room.name}.`, 'success');
+      }
+    }
+
+    // Re-renderizar en vivo el panel abierto para ver los cambios del compañero
+    if (state.problemModalOpen && el.problemModalBackdrop && !el.problemModalBackdrop.classList.contains('hidden')) {
+      renderProblemModal();
+    }
+    if (state.currentStationId && el.modalBackdrop && !el.modalBackdrop.classList.contains('hidden')) {
+      const sid = state.currentStationId;
+      if (sid === 1) renderStation1(STATIONS[0]);
+      else if (sid === 2) renderStation2(STATIONS[1]);
+      else if (sid === 3) renderStation3(STATIONS[2]);
+      else if (sid === 4) renderStation4(STATIONS[3]);
+      else if (sid === 5) {
+        const reflEl = document.getElementById('reflection-input');
+        if (reflEl) state.draft.reflection = reflEl.value;
+        renderStation5(STATIONS[4]);
+      }
+    }
+  }
+
+  let pendingBannerStationId = null;
+
+  function updateProposalBanner() {
+    if (!el.proposalBanner || !el.proposalBannerText) return;
+    if (state.mode !== 'multi' || !state.roomState) {
+      el.proposalBanner.classList.add('hidden');
+      pendingBannerStationId = null;
+      return;
+    }
+
+    const selfId = MP ? MP.getSelfId() : null;
+    const entries = Object.entries(state.pendingProposals || {}).filter(([, p]) => p && p.byId !== selfId);
+    if (entries.length === 0) {
+      el.proposalBanner.classList.add('hidden');
+      pendingBannerStationId = null;
+      return;
+    }
+    const [sid, prop] = entries[0];
+    pendingBannerStationId = Number(sid);
+    el.proposalBannerText.textContent = `${prop.byName} propuso solución en Estación ${sid} — requiere tu revisión`;
+    el.proposalBanner.classList.remove('hidden');
+  }
+
+  function updateTeamUI() {
+    if (!el.roomPill || !el.teamPanel) return;
+    const isMulti = state.mode === 'multi' && state.roomState;
+    el.roomPill.classList.toggle('hidden', !isMulti);
+    if (!isMulti) {
+      el.teamPanel.classList.add('hidden');
+      return;
+    }
+
+    const room = state.roomState;
+    el.roomPill.textContent = `${room.name} · ${room.userCount}/${room.maxUsers}`;
+    el.teamRoomTitle.textContent = room.name;
+    el.teamRoomCap.textContent = `${room.userCount}/${room.maxUsers} usuarios conectados`;
+
+    const urls = MP ? MP.getLanUrls() : [];
+    if (urls.length > 0) {
+      el.teamLanBox.classList.remove('hidden');
+      el.teamLanUrl.textContent = `${urls[urls.length - 1]}/`;
+    } else {
+      el.teamLanBox.classList.add('hidden');
+    }
+
+    const focusById = {};
+    (room.members || []).forEach((m) => {
+      focusById[m.id] = m.focus || 'overview';
+    });
+    const focusLabel = (f) => {
+      if (f === 'problem') return 'Viendo Problema';
+      if (f && f.startsWith('E')) return `En ${f}`;
+      return 'En el aula';
+    };
+
+    const contribs = room.contributions || [];
+    const selfId = MP ? MP.getSelfId() : null;
+    el.teamMemberList.innerHTML = contribs
+      .map((c) => {
+        const you = c.id === selfId ? ' (Tú)' : '';
+        const statusTxt = c.online ? focusLabel(focusById[c.id]) : 'offline';
+        return `
+          <div class="team-member-row">
+            <span class="avatar-dot" style="background:${escapeHtml(c.avatar.shirt)}"></span>
+            <div class="team-member-info">
+              <strong>${escapeHtml(c.name)}${you}</strong>
+              <small>${escapeHtml(statusTxt)} · ${c.points} pts</small>
+            </div>
+            <span class="team-member-pct">${c.contributionPct}%</span>
+          </div>`;
+      })
+      .join('');
+
+    if (el.teamChatLog) {
+      if (state.chat.length === 0) {
+        el.teamChatLog.innerHTML = `<div style="color:#94a3b8;">Sin mensajes aún. Coordina con tu equipo.</div>`;
+      } else {
+        el.teamChatLog.innerHTML = state.chat
+          .map(
+            (m) => `<div class="chat-msg"><strong style="color:${escapeHtml(m.color || '#7dd3fc')}">${escapeHtml(m.byName)}:</strong> ${escapeHtml(m.text)}</div>`
+          )
+          .join('');
+        el.teamChatLog.scrollTop = el.teamChatLog.scrollHeight;
+      }
+    }
+  }
+
+  async function joinMultiplayer(opts) {
+    const chosenName = String((opts && opts.name) || state.profile.name || '').trim().slice(0, 24);
+    if (!chosenName) {
+      showWelcomeError('Escribe tu nombre antes de ingresar.');
+      if (el.playerNameInput) el.playerNameInput.focus();
+      throw new Error('Nombre requerido');
+    }
+
+    state.mode = 'multi';
+    state.profile.name = chosenName;
+    if (opts && opts.avatar) {
+      state.profile.avatar = { ...state.profile.avatar, ...opts.avatar };
+    }
+    saveProfile();
+    showWelcomeError('');
+
+    const roomId = (opts && opts.roomId) || state.selectedRoomId || 'auto';
+    const joined = await MP.connect(
+      {
+        name: state.profile.name,
+        avatar: state.profile.avatar,
+        roomId
+      },
+      {
+        onRoomState: (room, evt) => applyRoomState(room, evt),
+        onCollabNotice: (msg) => showToast(msg.message || 'Acción colaborativa requerida.', 'error'),
+        onRoomError: (msg) => {
+          showWelcomeError(msg.message || 'No se pudo entrar al aula.');
+          refreshRoomsList();
+        },
+        onDisconnected: () => {
+          if (state.mode === 'multi') {
+            showToast('Se perdió la conexión con el aula multiusuario.', 'error');
+          }
+        }
+      }
+    );
+
+    state.started = true;
+    if (!state.startedAt) state.startedAt = new Date().toISOString();
+    if (el.welcome) el.welcome.classList.add('hidden');
+    applyRoomState(joined.room, null);
+
+    if (joined.spawn && el.rig && el.rig.components['student-rig']) {
+      el.rig.components['student-rig'].teleportTo(
+        { x: joined.spawn.x, y: 1.65, z: joined.spawn.z },
+        { x: 0, y: 1.65, z: -2.4 },
+        true
+      );
+    }
+    showToast(`Conectado a ${joined.room.name} (${joined.room.userCount}/${joined.room.maxUsers}).`, 'success');
+    return joined;
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Estado visual de escena 3D (holograma + pizarra panorámica)         */
+  /* ------------------------------------------------------------------ */
+  function getCurrentMetrics() {
+    return computeLiveSystemMetrics(state.appliedFixes, state.completed);
+  }
+
+  function updateHologramAndBoard() {
+    const m = getCurrentMetrics();
+    state.hologramState = m.stageLevel;
+
+    if (el.hologram) {
+      el.hologram.setAttribute('architecture-hologram', {
+        state: m.stageLevel,
+        fixSql: m.hasSql,
+        fixPool: m.hasPool,
+        fixCache: m.hasCache,
+        latencyMs: m.latencyMs,
+        errorRatePct: m.errorRatePct,
+        cpuPct: m.cpuPct
+      });
+    }
+
+    if (el.masterBoard && el.masterBoard.components && el.masterBoard.components['problem-master-board']) {
+      el.masterBoard.components['problem-master-board'].updateMetrics(m, state.appliedFixes, state.completed.size);
+    }
+
+    if (el.holoPill) {
+      el.holoPill.className = 'holo-pill ' + m.stageLevel;
+      el.holoPill.textContent = `Sistema: ${m.stageLabel} (${m.latencyMs} ms)`;
     }
   }
 
@@ -148,13 +764,122 @@
     }
 
     updateStationsVisual();
-    updateHologramVisual();
+    updateHologramAndBoard();
   }
 
+  /* ------------------------------------------------------------------ */
+  /* Panel panorámico "Ver Problema General" (texto + visual + bitácora) */
+  /* ------------------------------------------------------------------ */
+  function renderProblemModal() {
+    if (!el.problemModalBody) return;
+    const m = getCurrentMetrics();
+    const stateLabel = (s) => {
+      if (s === 'fixed') return 'Reparado';
+      if (s === 'warn') return 'Diagnosticado';
+      if (s === 'off') return 'Inactivo';
+      if (s === 'standby') return 'Pendiente';
+      if (s === 'active') return '640 usuarios';
+      return 'Crítico';
+    };
+
+    const barColor = (val, goodMax, midMax) => (val <= goodMax ? '#059669' : (val <= midMax ? '#0891b2' : '#dc2626'));
+    const latPct = Math.max(3, Math.round((m.latencyMs / 8400) * 100));
+    const errPct = Math.max(3, Math.round((m.errorRatePct / 34) * 100));
+    const cpuPct = Math.max(6, m.cpuPct);
+
+    const symptomsHtml = PROBLEM_OVERVIEW.symptoms
+      .map((s) => `<li><strong>${escapeHtml(s.title)}:</strong> ${escapeHtml(s.detail)}</li>`)
+      .join('');
+
+    const patchesHtml = PROBLEM_OVERVIEW.patches
+      .map((p) => {
+        const info = state.appliedFixes[p.id];
+        return `<div style="display:flex;justify-content:space-between;align-items:center;padding:5px 8px;margin-bottom:5px;border-radius:6px;background:${info ? '#dcfce7' : '#fef2f2'};border:1px solid ${info ? '#86efac' : '#fecaca'};font-size:12px;">
+          <span><strong>${info ? '✓' : '○'} ${escapeHtml(p.shortLabel)}</strong></span>
+          <span style="color:${info ? '#065f46' : '#991b1b'};font-weight:600;">${info ? (state.mode === 'multi' ? `Por ${escapeHtml(info.byName)}` : 'Aplicado') : 'Pendiente (E4)'}</span>
+        </div>`;
+      })
+      .join('');
+
+    const timelineHtml = state.timeline.length > 0
+      ? [...state.timeline]
+          .reverse()
+          .map((t) => `<div class="timeline-item"><span class="avatar-dot" style="width:9px;height:9px;background:${escapeHtml(t.color || '#1d63b8')}"></span><strong>${escapeHtml(t.byName)}</strong>: ${escapeHtml(t.text)} <span style="margin-left:auto;color:#94a3b8;font-size:10px;">${escapeHtml(t.ts)}</span></div>`)
+          .join('')
+      : `<div style="color:#64748b;">Aún no hay cambios aplicados. Avanza por las estaciones 1 a 4 para ver la recuperación en tiempo real.</div>`;
+
+    el.problemModalBody.innerHTML = `
+      <div class="problem-grid">
+        <div class="problem-card">
+          <h4>¿Cuál es el problema?</h4>
+          <p style="font-size:12.8px;margin-bottom:8px;">${escapeHtml(PROBLEM_OVERVIEW.whatFails)}</p>
+          <p style="font-size:12.3px;color:#475569;margin-bottom:6px;"><strong>Impacto:</strong> ${escapeHtml(PROBLEM_OVERVIEW.whyItMatters)}</p>
+          <ul class="symptom-list">${symptomsHtml}</ul>
+        </div>
+
+        <div class="problem-card">
+          <h4>Estado en vivo: ${escapeHtml(m.stageLabel)}</h4>
+          <div class="live-bar-item">
+            <div class="live-bar-head"><span>Latencia promedio</span><span style="color:${barColor(m.latencyMs, 200, 1000)}">${m.latencyMs} ms / meta ≤ 200</span></div>
+            <div class="live-bar-track"><div class="live-bar-fill" style="width:${latPct}%;background:${barColor(m.latencyMs, 200, 1000)}"></div></div>
+          </div>
+          <div class="live-bar-item">
+            <div class="live-bar-head"><span>Errores HTTP 503</span><span style="color:${barColor(m.errorRatePct, 1, 5)}">${m.errorRatePct}% / meta &lt; 1%</span></div>
+            <div class="live-bar-track"><div class="live-bar-fill" style="width:${errPct}%;background:${barColor(m.errorRatePct, 1, 5)}"></div></div>
+          </div>
+          <div class="live-bar-item">
+            <div class="live-bar-head"><span>CPU Base de Datos</span><span style="color:${barColor(m.cpuPct, 30, 45)}">${m.cpuPct}% / meta ≤ 30%</span></div>
+            <div class="live-bar-track"><div class="live-bar-fill" style="width:${cpuPct}%;background:${barColor(m.cpuPct, 30, 45)}"></div></div>
+          </div>
+          <div style="font-size:11.6px;font-weight:700;color:${m.hasSql ? '#059669' : '#dc2626'};margin:6px 0 8px 0;">
+            Seguridad SQL: ${escapeHtml(m.sqlSecurity.toUpperCase())}
+          </div>
+          ${patchesHtml}
+        </div>
+      </div>
+
+      <div class="modal-section-title" style="margin-top:4px;">Diagrama de arquitectura en tiempo real</div>
+      <div class="arch-live-row">
+        <div class="arch-node-chip ${m.nodes.client.state}"><strong>Clientes</strong><span>${stateLabel(m.nodes.client.state)}</span></div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-node-chip ${m.nodes.api.state}"><strong>API Gateway</strong><span>${stateLabel(m.nodes.api.state)}</span></div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-node-chip ${m.nodes.pool.state}"><strong>Pool API</strong><span>${stateLabel(m.nodes.pool.state)}</span></div>
+        <span class="arch-arrow">→</span>
+        <div class="arch-node-chip ${m.nodes.db.state}"><strong>BD SQL</strong><span>${stateLabel(m.nodes.db.state)}</span></div>
+        <span class="arch-arrow">+</span>
+        <div class="arch-node-chip ${m.nodes.cache.state}"><strong>Caché Redis</strong><span>${stateLabel(m.nodes.cache.state)}</span></div>
+      </div>
+
+      <div class="modal-section-title">Bitácora de recuperación en vivo</div>
+      <div class="timeline-box">${timelineHtml}</div>
+    `;
+  }
+
+  function openProblemModal() {
+    if (!state.started) {
+      startExperience(false);
+    }
+    state.problemModalOpen = true;
+    renderProblemModal();
+    el.problemModalBackdrop.classList.remove('hidden');
+    emitFocus('problem');
+  }
+
+  function closeProblemModal() {
+    state.problemModalOpen = false;
+    if (el.problemModalBackdrop) el.problemModalBackdrop.classList.add('hidden');
+    if (!state.currentStationId) emitFocus('overview');
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* Puntajes, finalización y helpers de co-validación                   */
+  /* ------------------------------------------------------------------ */
   function computeFinalScore() {
     const tel = window.__ABP_TELEMETRY__;
     const totalAttempts = [1, 2, 3, 4].reduce((acc, id) => acc + ((tel && tel.attempts[id]) || 1), 0);
-    const extraErrors = Math.max(0, totalAttempts - 4);
+    // 1 intento esperado en E1, E2 y E3 + 3 parches individuales en E4 = 6
+    const extraErrors = Math.max(0, totalAttempts - 6);
     const completedRatio = state.completed.size / STATIONS.length;
     const raw = Math.round(completedRatio * 100 - extraErrors * 4);
     state.finalScore = Math.max(0, Math.min(100, raw));
@@ -172,7 +897,7 @@
     return Number((sum * 2.5).toFixed(1));
   }
 
-  function markStationCompleted(stationId) {
+  function markStationCompleted(stationId, extraPayload) {
     state.completed.add(stationId);
     if (stationId < STATIONS.length && state.unlockedUpTo < stationId + 1) {
       state.unlockedUpTo = stationId + 1;
@@ -180,18 +905,23 @@
     if (window.__ABP_TELEMETRY__) {
       window.__ABP_TELEMETRY__.stationTimestamps[stationId] = Math.round(performance.now());
     }
-    if (stationId === 2 && state.hologramState === 'faulty') {
-      state.hologramState = 'diagnosed';
-    }
-    if (stationId === 4) {
-      state.hologramState = 'optimized';
-    }
     if (stationId === 5) {
       state.finishedAt = new Date().toISOString();
       computeFinalScore();
     }
+    if (state.mode === 'single') {
+      addLocalTimeline(`Completó la Estación ${stationId}.`);
+    }
     updateDockAndProgress();
     saveState();
+
+    if (state.mode === 'multi' && MP && MP.isConnected()) {
+      MP.sendStationComplete({
+        stationId,
+        reflection: extraPayload && extraPayload.reflection ? extraPayload.reflection : undefined,
+        susScore: extraPayload && extraPayload.susScore !== undefined ? extraPayload.susScore : undefined
+      });
+    }
   }
 
   function teleportToPreset(presetId, instant) {
@@ -208,6 +938,7 @@
     if (el.modalBackdrop) el.modalBackdrop.classList.add('hidden');
     state.currentStationId = null;
     updateDockAndProgress();
+    if (!state.problemModalOpen) emitFocus('overview');
   }
 
   function showFeedbackInModal(html, type) {
@@ -226,8 +957,46 @@
     }
   }
 
+  function renderPendingBoxHtml(stationId) {
+    if (!isCollabActive()) return '';
+    const prop = state.pendingProposals && state.pendingProposals[stationId];
+    if (!prop || state.completed.has(stationId)) return '';
+    const selfId = MP ? MP.getSelfId() : null;
+    if (prop.byId === selfId) {
+      return `<div class="pending-box"><strong>Propuesta enviada.</strong> Esperando que un compañero revise y confirme la Estación ${stationId}.</div>`;
+    }
+    return `<div class="pending-box"><strong>${escapeHtml(prop.byName)}</strong> propuso esta solución en la Estación ${stationId}. Revisa las respuestas y pulsa el botón verde para co-validarla (+15 pts).</div>`;
+  }
+
+  function setupStationFooter(stationId, defaultLabel, onValidateCorrect) {
+    const collab = isCollabActive();
+    const prop = collab && state.pendingProposals ? state.pendingProposals[stationId] : null;
+    const selfId = MP ? MP.getSelfId() : null;
+    const isCompleted = state.completed.has(stationId);
+
+    if (collab && !isCompleted && prop && prop.byId !== selfId) {
+      el.modalFooter.innerHTML = `
+        <button type="button" class="btn btn-secondary" id="btn-modal-close-alt">Explorar aula</button>
+        <button type="button" class="btn btn-success" id="btn-confirm-peer">Confirmar propuesta de ${escapeHtml(prop.byName)}</button>
+      `;
+      document.getElementById('btn-modal-close-alt').onclick = closeModal;
+      document.getElementById('btn-confirm-peer').onclick = () => {
+        MP.sendConfirmStation(stationId);
+      };
+      return;
+    }
+
+    const btnText = collab && !isCompleted ? 'Proponer solución del equipo' : defaultLabel;
+    el.modalFooter.innerHTML = `
+      <button type="button" class="btn btn-secondary" id="btn-modal-close-alt">Explorar aula</button>
+      <button type="button" class="btn btn-primary" id="btn-verify-s${stationId}">${btnText}</button>
+    `;
+    document.getElementById('btn-modal-close-alt').onclick = closeModal;
+    document.getElementById(`btn-verify-s${stationId}`).onclick = onValidateCorrect;
+  }
+
   /* ------------------------------------------------------------------ */
-  /* Renderizado de contenido interactivo por estación                   */
+  /* Renderizado de estaciones 1–5                                       */
   /* ------------------------------------------------------------------ */
   function renderStation1(st) {
     let html = `<div class="context-box"><strong>Escenario:</strong> ${st.scenarioText}</div>`;
@@ -236,7 +1005,7 @@
       const val = state.draft.facts[f.id] || '';
       html += `
         <div class="fact-row">
-          <span>${f.text}</span>
+          <span>${f.text} ${authorBadgeHtml('1.' + f.id)}</span>
           <select data-fact-id="${f.id}" aria-label="Clasificar enunciado ${f.id}">
             <option value="">Seleccionar...</option>
             <option value="hecho" ${val === 'hecho' ? 'selected' : ''}>Hecho verificado</option>
@@ -244,7 +1013,7 @@
           </select>
         </div>`;
     });
-    html += `<div class="modal-section-title">B. ${st.problemQuestion}</div><div class="option-list">`;
+    html += `<div class="modal-section-title">B. ${st.problemQuestion} ${authorBadgeHtml('1.problem')}</div><div class="option-list">`;
     st.problemOptions.forEach((opt) => {
       const checked = state.draft.problemOption === opt.id ? 'checked' : '';
       html += `
@@ -253,26 +1022,28 @@
           <span>${opt.label}</span>
         </label>`;
     });
-    html += `</div>`;
+    html += `</div>${renderPendingBoxHtml(1)}`;
     el.modalBody.innerHTML = html;
 
     el.modalBody.querySelectorAll('select[data-fact-id]').forEach((sel) => {
       sel.addEventListener('change', (e) => {
-        state.draft.facts[e.target.getAttribute('data-fact-id')] = e.target.value;
+        const key = e.target.getAttribute('data-fact-id');
+        state.draft.facts[key] = e.target.value;
+        if (state.mode === 'multi' && MP && MP.isConnected()) {
+          MP.sendDraftUpdate({ stationId: 1, field: 'fact', key, value: e.target.value });
+        }
       });
     });
     el.modalBody.querySelectorAll('input[name="e1-problem"]').forEach((inp) => {
       inp.addEventListener('change', (e) => {
         state.draft.problemOption = e.target.value;
+        if (state.mode === 'multi' && MP && MP.isConnected()) {
+          MP.sendDraftUpdate({ stationId: 1, field: 'problemOption', value: e.target.value });
+        }
       });
     });
 
-    el.modalFooter.innerHTML = `
-      <button type="button" class="btn btn-secondary" id="btn-modal-close-alt">Explorar aula</button>
-      <button type="button" class="btn btn-primary" id="btn-verify-s1">Validar planteamiento</button>
-    `;
-    document.getElementById('btn-modal-close-alt').onclick = closeModal;
-    document.getElementById('btn-verify-s1').onclick = () => {
+    setupStationFooter(1, 'Validar planteamiento', () => {
       recordAttempt(1);
       const allFactsClassified = st.facts.every((f) => Boolean(state.draft.facts[f.id]));
       if (!allFactsClassified || !state.draft.problemOption) {
@@ -289,13 +1060,17 @@
         );
         return;
       }
+      if (isCollabActive()) {
+        MP.sendProposeStation(1);
+        return;
+      }
       markStationCompleted(1);
       showFeedbackInModal(
         '¡Correcto! Separaste hechos observables de suposiciones y delimitaste el problema. Se desbloqueó la Estación 2 (Diagnóstico).',
         'success'
       );
       showToast('Estación 1 completada. Avanza a la Estación 2.', 'success');
-    };
+    });
   }
 
   function renderStation2(st) {
@@ -312,10 +1087,10 @@
       html += `
         <label class="option-item">
           <input type="checkbox" data-hyp-id="${h.id}" ${checked} />
-          <span>${h.label}</span>
+          <span>${h.label} ${authorBadgeHtml('2.' + h.id)}</span>
         </label>`;
     });
-    html += `</div>`;
+    html += `</div>${renderPendingBoxHtml(2)}`;
     el.modalBody.innerHTML = html;
 
     el.modalBody.querySelectorAll('input[data-hyp-id]').forEach((inp) => {
@@ -323,15 +1098,13 @@
         const id = e.target.getAttribute('data-hyp-id');
         if (e.target.checked) state.draft.hypotheses.add(id);
         else state.draft.hypotheses.delete(id);
+        if (state.mode === 'multi' && MP && MP.isConnected()) {
+          MP.sendDraftUpdate({ stationId: 2, field: 'hypothesis', key: id, checked: e.target.checked });
+        }
       });
     });
 
-    el.modalFooter.innerHTML = `
-      <button type="button" class="btn btn-secondary" id="btn-modal-close-alt">Cerrar</button>
-      <button type="button" class="btn btn-primary" id="btn-verify-s2">Confirmar causas raíz</button>
-    `;
-    document.getElementById('btn-modal-close-alt').onclick = closeModal;
-    document.getElementById('btn-verify-s2').onclick = () => {
+    setupStationFooter(2, 'Confirmar causas raíz', () => {
       recordAttempt(2);
       const expected = st.hypotheses.filter((h) => h.correct).map((h) => h.id);
       const chosen = Array.from(state.draft.hypotheses);
@@ -343,13 +1116,17 @@
         );
         return;
       }
+      if (isCollabActive()) {
+        MP.sendProposeStation(2);
+        return;
+      }
       markStationCompleted(2);
       showFeedbackInModal(
-        '¡Diagnóstico confirmado! Observa el holograma central: pasó de rojo crítico a ámbar (diagnosticado). Se desbloqueó la Estación 3.',
+        '¡Diagnóstico confirmado! El holograma central y la pizarra pasaron a ámbar (DIAGNOSTICADO). Se desbloqueó la Estación 3.',
         'success'
       );
       showToast('Holograma actualizado a DIAGNOSTICADO.', 'success');
-    };
+    });
   }
 
   function renderStation3(st) {
@@ -371,7 +1148,7 @@
         </div>`;
     });
 
-    html += `<div class="modal-section-title">${st.quizQuestion}</div><div class="option-list">`;
+    html += `<div class="modal-section-title">${st.quizQuestion} ${authorBadgeHtml('3.quiz')}</div><div class="option-list">`;
     st.quizOptions.forEach((o) => {
       const checked = state.draft.quizOption === o.id ? 'checked' : '';
       html += `
@@ -380,7 +1157,7 @@
           <span>${o.label}</span>
         </label>`;
     });
-    html += `</div>`;
+    html += `</div>${renderPendingBoxHtml(3)}`;
     el.modalBody.innerHTML = html;
 
     el.modalBody.querySelectorAll('button[data-read-btn]').forEach((btn) => {
@@ -394,21 +1171,22 @@
         e.target.textContent = 'Leída ✓';
         e.target.className = 'btn btn-sm btn-success';
         saveState();
+        if (state.mode === 'multi' && MP && MP.isConnected()) {
+          MP.sendCardRead(cid);
+        }
       });
     });
 
     el.modalBody.querySelectorAll('input[name="e3-quiz"]').forEach((inp) => {
       inp.addEventListener('change', (e) => {
         state.draft.quizOption = e.target.value;
+        if (state.mode === 'multi' && MP && MP.isConnected()) {
+          MP.sendDraftUpdate({ stationId: 3, field: 'quizOption', value: e.target.value });
+        }
       });
     });
 
-    el.modalFooter.innerHTML = `
-      <button type="button" class="btn btn-secondary" id="btn-modal-close-alt">Cerrar</button>
-      <button type="button" class="btn btn-primary" id="btn-verify-s3">Comprobar aprendizaje</button>
-    `;
-    document.getElementById('btn-modal-close-alt').onclick = closeModal;
-    document.getElementById('btn-verify-s3').onclick = () => {
+    setupStationFooter(3, 'Comprobar aprendizaje', () => {
       recordAttempt(3);
       if (state.readCards.size < st.cards.length) {
         showFeedbackInModal(`Abre las ${st.cards.length} fichas técnicas para completar la consulta autodirigida (llevas ${state.readCards.size}).`, 'error');
@@ -419,70 +1197,190 @@
         showFeedbackInModal('Revisa la Ficha 1: la respuesta correcta combina indexación compuesta y consultas preparadas.', 'error');
         return;
       }
+      if (isCollabActive()) {
+        MP.sendProposeStation(3);
+        return;
+      }
       markStationCompleted(3);
       showFeedbackInModal(
-        '¡Verificación aprobada! Ya cuentas con los fundamentos para aplicar las correcciones en la Estación 4.',
+        '¡Verificación aprobada! Ya puedes aplicar los 3 parches paso a paso en la Estación 4.',
         'success'
       );
       showToast('Estación 3 completada. Dirígete al laboratorio (Estación 4).', 'success');
-    };
+    });
   }
 
   function renderStation4(st) {
-    let html = `<p>Selecciona la corrección adecuada en cada componente. Al validar las tres medidas, el holograma central reflejará la arquitectura optimizada en tiempo real.</p>`;
+    const m = getCurrentMetrics();
+    const collabMsg = isCollabActive()
+      ? `<div class="context-box" style="font-size:12.2px;"><strong>Modo colaborativo activo:</strong> cada integrante puede aplicar hasta <strong>2 de los 3 parches</strong>; otro compañero debe aplicar el último para completar la arquitectura.</div>`
+      : '';
+
+    let html = `
+      ${collabMsg}
+      <div class="metrics-compare" style="margin-top:4px;">
+        <div class="metric-tile">
+          <small>Latencia actual</small>
+          <span class="after" style="color:${m.latencyMs <= 200 ? '#059669' : '#d97706'}">${m.latencyMs} ms</span>
+        </div>
+        <div class="metric-tile">
+          <small>Errores HTTP 503</small>
+          <span class="after" style="color:${m.errorRatePct <= 1 ? '#059669' : '#d97706'}">${m.errorRatePct}%</span>
+        </div>
+        <div class="metric-tile">
+          <small>CPU BD</small>
+          <span class="after" style="color:${m.cpuPct <= 30 ? '#059669' : '#d97706'}">${m.cpuPct}%</span>
+        </div>
+      </div>`;
+
     st.fixes.forEach((fx) => {
+      const appliedInfo = state.appliedFixes[fx.id];
+      const badgeTxt = appliedInfo
+        ? (state.mode === 'multi' ? `Aplicado por ${appliedInfo.byName} ✓` : 'Aplicado ✓')
+        : 'Pendiente';
+
       html += `
-        <div class="code-fix-group">
-          <h4>${fx.title}</h4>
+        <div class="code-fix-group ${appliedInfo ? 'applied' : ''}">
+          <div class="code-fix-head">
+            <h4>${fx.title} ${authorBadgeHtml('4.' + fx.id)}</h4>
+            <span class="patch-status-badge ${appliedInfo ? 'ok' : ''}">${escapeHtml(badgeTxt)}</span>
+          </div>
           <div class="code-snippet">Actual: ${fx.currentCode}</div>
           <div class="option-list">`;
+
       fx.options.forEach((opt) => {
-        const checked = state.draft.fixes[fx.id] === opt.id ? 'checked' : '';
+        const checked = (state.draft.fixes[fx.id] === opt.id) || (appliedInfo && opt.correct) ? 'checked' : '';
         html += `
           <label class="option-item">
-            <input type="radio" name="fix-${fx.id}" value="${opt.id}" ${checked} />
-            <span style="font-family:Consolas,monospace;font-size:11.6px;white-space:pre-wrap;">${opt.label}</span>
+            <input type="radio" name="fix-${fx.id}" value="${opt.id}" ${checked} ${appliedInfo ? 'disabled' : ''} />
+            <span style="font-family:Consolas,monospace;font-size:11.3px;white-space:pre-wrap;">${opt.label}</span>
           </label>`;
       });
-      html += `</div></div>`;
+
+      html += `</div>`;
+      if (appliedInfo) {
+        html += `<div class="patch-impact-note">Impacto: ${escapeHtml(fx.impactNote)}</div>`;
+      } else {
+        html += `<button type="button" class="btn btn-sm btn-success" data-apply-fix="${fx.id}">Aplicar ${escapeHtml(fx.shortTitle)}</button>`;
+      }
+      html += `</div>`;
     });
+
     el.modalBody.innerHTML = html;
 
     st.fixes.forEach((fx) => {
       el.modalBody.querySelectorAll(`input[name="fix-${fx.id}"]`).forEach((inp) => {
         inp.addEventListener('change', (e) => {
           state.draft.fixes[fx.id] = e.target.value;
+          if (state.mode === 'multi' && MP && MP.isConnected()) {
+            MP.sendDraftUpdate({ stationId: 4, field: 'fix', key: fx.id, value: e.target.value });
+          }
         });
       });
     });
 
-    el.modalFooter.innerHTML = `
-      <button type="button" class="btn btn-secondary" id="btn-modal-close-alt">Ver holograma</button>
-      <button type="button" class="btn btn-success" id="btn-verify-s4">Aplicar cambios a la arquitectura</button>
-    `;
-    document.getElementById('btn-modal-close-alt').onclick = closeModal;
-    document.getElementById('btn-verify-s4').onclick = () => {
-      recordAttempt(4);
-      const missing = st.fixes.filter((fx) => !state.draft.fixes[fx.id]);
-      if (missing.length > 0) {
-        showFeedbackInModal('Elige una corrección para cada uno de los 3 bloques técnicos antes de desplegar.', 'error');
-        return;
-      }
-      const wrong = st.fixes.filter((fx) => {
-        const opt = fx.options.find((o) => o.id === state.draft.fixes[fx.id]);
-        return !opt || !opt.correct;
+    el.modalBody.querySelectorAll('button[data-apply-fix]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const fixId = btn.getAttribute('data-apply-fix');
+        const fx = st.fixes.find((f) => f.id === fixId);
+        if (!fx) return;
+        recordAttempt(4);
+        const chosenId = state.draft.fixes[fixId];
+        if (!chosenId) {
+          showFeedbackInModal(`Selecciona primero una opción en "${fx.shortTitle}".`, 'error');
+          return;
+        }
+        const opt = fx.options.find((o) => o.id === chosenId);
+        if (!opt || !opt.correct) {
+          showFeedbackInModal(`La opción elegida en "${fx.shortTitle}" no resuelve el cuello de botella. Revisa la Estación 3.`, 'error');
+          return;
+        }
+
+        if (state.mode === 'multi' && MP && MP.isConnected()) {
+          MP.sendApplyFix(fixId);
+          return;
+        }
+
+        // Modo Monousuario: aplicar parche individual inmediatamente y actualizar 3D
+        state.appliedFixes[fixId] = {
+          byName: getMyDisplayName(),
+          color: state.profile.avatar.shirt,
+          ts: new Date().toLocaleTimeString('es-EC', { hour: '2-digit', minute: '2-digit' })
+        };
+        const after = getCurrentMetrics();
+        addLocalTimeline(`Aplicó ${fx.shortTitle} → Latencia ${after.latencyMs} ms, CPU ${after.cpuPct}%.`);
+
+        const allDone = st.fixes.every((f) => Boolean(state.appliedFixes[f.id]));
+        if (allDone) {
+          markStationCompleted(4);
+          showToast('¡Arquitectura ÓPTIMA! Estación 4 completada (145 ms).', 'success');
+        } else {
+          updateDockAndProgress();
+          saveState();
+          showToast(`${fx.shortTitle} aplicado → ${after.latencyMs} ms (${after.fixCount}/3).`, 'success');
+        }
+        renderStation4(st);
       });
-      if (wrong.length > 0) {
-        showFeedbackInModal(`Aún hay ${wrong.length} decisión(es) que no resuelven el incidente bajo alta concurrencia. Revisa indexación, bloque finally y caché TTL.`, 'error');
-        return;
-      }
-      markStationCompleted(4);
-      showFeedbackInModal(
-        '¡Despliegue exitoso! El holograma 3D central activó el nodo Redis y pasó a verde estable (145 ms, CPU 24%). Avanza a la Estación 5.',
-        'success'
-      );
-      showToast('Arquitectura OPTIMIZADA en tiempo real.', 'success');
+    });
+
+    const appliedCount = Object.keys(state.appliedFixes).length;
+    el.modalFooter.innerHTML = `
+      <button type="button" class="btn btn-secondary" id="btn-open-problem-s4">Ver Problema General</button>
+      <span style="font-size:12px;font-weight:700;color:${appliedCount === 3 ? '#059669' : '#0b3b60'};">Parches aplicados: ${appliedCount}/3</span>
+    `;
+    document.getElementById('btn-open-problem-s4').onclick = () => {
+      closeModal();
+      openProblemModal();
     };
+  }
+
+  function renderContributionsBlock() {
+    if (state.mode !== 'multi' || !state.roomState) return '';
+    const room = state.roomState;
+    const rows = (room.contributions || [])
+      .map((c) => {
+        const actionsTxt = c.actions && c.actions.length
+          ? c.actions.join(', ')
+          : (c.stationsCompleted.length ? `E${c.stationsCompleted.join(', E')}` : '—');
+        const statusTag = c.online ? '' : ' <span class="status-tag-off">offline</span>';
+        const reflHtml = c.reflection ? `<span class="contrib-refl">“${escapeHtml(c.reflection)}”</span>` : '';
+        return `
+          <tr>
+            <td>
+              <div class="contrib-name-cell">
+                <span class="avatar-dot" style="background:${escapeHtml(c.avatar.shirt)}"></span>
+                <div>
+                  <strong>${escapeHtml(c.name)}</strong>${statusTag}
+                  <div style="font-size:10.5px;color:#64748b;">${escapeHtml(accessoryLabel(c.avatar.accessory))}</div>
+                  ${reflHtml}
+                </div>
+              </div>
+            </td>
+            <td style="font-size:11px;">${escapeHtml(actionsTxt)}</td>
+            <td><strong>${c.points} pts</strong></td>
+            <td>
+              <div class="contrib-bar-track"><div class="contrib-bar-fill" style="width:${c.contributionPct}%"></div></div>
+              <strong>${c.contributionPct}%</strong>
+            </td>
+          </tr>`;
+      })
+      .join('');
+
+    return `
+      <div class="contrib-section">
+        <div class="modal-section-title" style="margin-top:0;">Contribuciones del equipo en ${escapeHtml(room.name)} (${room.userCount}/${room.maxUsers})</div>
+        <table class="contrib-table">
+          <thead>
+            <tr>
+              <th>Integrante y reflexión</th>
+              <th>Roles y aportes</th>
+              <th>Puntos</th>
+              <th>Participación</th>
+            </tr>
+          </thead>
+          <tbody>${rows}</tbody>
+        </table>
+      </div>`;
   }
 
   function renderStation5(st) {
@@ -509,13 +1407,15 @@
         </div>
       </div>
 
+      ${renderContributionsBlock()}
+
       <div class="summary-strip">
         <div class="summary-box">Estaciones completadas <strong>${state.completed.size} / 5</strong></div>
         <div class="summary-box">Puntaje de desempeño ABP <strong id="final-score-text">${score} / 100</strong></div>
       </div>
 
       <div class="modal-section-title">${st.reflectionPrompt}</div>
-      <textarea id="reflection-input" rows="3" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;font-family:inherit;font-size:12.8px;" placeholder="${st.reflectionPlaceholder}">${state.draft.reflection || ''}</textarea>
+      <textarea id="reflection-input" rows="3" style="width:100%;padding:8px 10px;border-radius:8px;border:1px solid #cbd5e1;font-family:inherit;font-size:12.8px;" placeholder="${st.reflectionPlaceholder}">${escapeHtml(state.draft.reflection || '')}</textarea>
 
       <div class="modal-section-title">Cuestionario opcional de usabilidad SUS (Brooke, 1996)</div>
       <p style="font-size:11.8px;color:#64748b;margin-top:-4px;">Escala de 1 (muy en desacuerdo) a 5 (muy de acuerdo).</p>
@@ -570,18 +1470,19 @@
     document.getElementById('btn-export-json').onclick = exportTelemetryJSON;
     document.getElementById('btn-finish-s5').onclick = () => {
       recordAttempt(5);
-      if ((state.draft.reflection || '').trim().length < 15) {
+      const reflectionText = (state.draft.reflection || '').trim();
+      if (reflectionText.length < 15) {
         showFeedbackInModal('Escribe una reflexión breve (mínimo 15 caracteres) antes de finalizar el ciclo ABP.', 'error');
         return;
       }
       state.susScore = computeSusScore();
-      markStationCompleted(5);
+      markStationCompleted(5, { reflection: reflectionText, susScore: state.susScore });
       const finalEl = document.getElementById('final-score-text');
       if (finalEl) finalEl.textContent = state.finalScore + ' / 100';
       showFeedbackInModal(
         `¡Ciclo ABP completado! Puntaje de desempeño: ${state.finalScore}/100.` +
           (state.susScore !== null ? ` Puntaje SUS registrado: ${state.susScore}/100.` : '') +
-          ' Puedes exportar la telemetría de tu sesión en JSON.',
+          ' Puedes exportar la telemetría y las contribuciones en JSON.',
         'success'
       );
       showToast('Experiencia ABP finalizada con éxito.', 'success');
@@ -601,6 +1502,7 @@
       return;
     }
 
+    closeProblemModal();
     state.currentStationId = stationId;
     if (!skipTeleport) {
       teleportToPreset(stationId, false);
@@ -617,12 +1519,35 @@
 
     el.modalBackdrop.classList.remove('hidden');
     updateDockAndProgress();
+    emitFocus(`E${stationId}`);
   }
 
   function buildTelemetryExport() {
+    const m = getCurrentMetrics();
     return {
       caseId: ABP_CASE.id,
       group: ABP_CASE.group,
+      mode: state.mode,
+      profile: {
+        name: getMyDisplayName(),
+        avatar: { ...state.profile.avatar }
+      },
+      room: state.roomState
+        ? {
+            id: state.roomState.id,
+            name: state.roomState.name,
+            userCount: state.roomState.userCount,
+            maxUsers: state.roomState.maxUsers
+          }
+        : null,
+      contributions: state.roomState ? state.roomState.contributions : null,
+      appliedFixes: state.appliedFixes,
+      liveMetrics: {
+        latencyMs: m.latencyMs,
+        errorRatePct: m.errorRatePct,
+        cpuPct: m.cpuPct,
+        sqlSecurity: m.sqlSecurity
+      },
       exportedAt: new Date().toISOString(),
       startedAt: state.startedAt,
       finishedAt: state.finishedAt,
@@ -659,9 +1584,20 @@
       teleportToPreset(0, true);
     }
     updateDockAndProgress();
+    updateTeamUI();
   }
 
   function resetExperience() {
+    if (state.mode === 'multi' && MP && MP.isConnected()) {
+      MP.sendRoomReset();
+      state.draft = { facts: {}, problemOption: null, hypotheses: new Set(), quizOption: null, fixes: {}, reflection: '', sus: {} };
+      state.susScore = null;
+      state.finalScore = 0;
+      closeModal();
+      closeProblemModal();
+      teleportToPreset(0, false);
+      return;
+    }
     try {
       localStorage.removeItem(STORAGE_KEY);
     } catch {
@@ -671,6 +1607,9 @@
     state.completed = new Set();
     state.hologramState = 'faulty';
     state.readCards = new Set();
+    state.appliedFixes = {};
+    state.pendingProposals = {};
+    state.timeline = [];
     state.draft = { facts: {}, problemOption: null, hypotheses: new Set(), quizOption: null, fixes: {}, reflection: '', sus: {} };
     state.susScore = null;
     state.finalScore = 0;
@@ -680,6 +1619,7 @@
       window.__ABP_TELEMETRY__.stationTimestamps = {};
     }
     closeModal();
+    closeProblemModal();
     teleportToPreset(0, false);
     updateDockAndProgress();
     showToast('Progreso reiniciado al estado inicial.', 'success');
@@ -701,7 +1641,117 @@
   }
 
   function bindEvents() {
-    if (el.btnStart) el.btnStart.addEventListener('click', () => startExperience(true));
+    if (el.modeSingle) el.modeSingle.addEventListener('click', () => setMode('single'));
+    if (el.modeMulti) el.modeMulti.addEventListener('click', () => setMode('multi'));
+    if (el.btnRoomsRefresh) el.btnRoomsRefresh.addEventListener('click', refreshRoomsList);
+    if (el.btnRoomNew) {
+      el.btnRoomNew.addEventListener('click', () => {
+        state.selectedRoomId = 'new';
+        refreshRoomsList();
+      });
+    }
+
+    if (el.btnStart) {
+      el.btnStart.addEventListener('click', async () => {
+        const cleanName = String(state.profile.name || '').trim();
+        if (!cleanName) {
+          showWelcomeError('Escribe tu nombre antes de ingresar al Aula 3D (el avatar es opcional).');
+          if (el.playerNameInput) el.playerNameInput.focus();
+          return;
+        }
+        state.profile.name = cleanName.slice(0, 24);
+        saveProfile();
+        showWelcomeError('');
+
+        if (state.mode === 'multi') {
+          el.btnStart.disabled = true;
+          try {
+            await joinMultiplayer();
+          } catch {
+            /* error ya mostrado en #welcome-error */
+          } finally {
+            el.btnStart.disabled = false;
+          }
+        } else {
+          startExperience(true);
+        }
+      });
+    }
+
+    if (el.btnProblem) el.btnProblem.addEventListener('click', openProblemModal);
+    if (el.problemModalClose) el.problemModalClose.addEventListener('click', closeProblemModal);
+    if (el.btnProblemCloseAlt) el.btnProblemCloseAlt.addEventListener('click', closeProblemModal);
+    if (el.problemModalBackdrop) {
+      el.problemModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === el.problemModalBackdrop) closeProblemModal();
+      });
+    }
+
+    if (el.btnProposalReview) {
+      el.btnProposalReview.addEventListener('click', () => {
+        if (pendingBannerStationId) {
+          openStation(pendingBannerStationId, false);
+        }
+      });
+    }
+
+    if (el.btnAvatar) el.btnAvatar.addEventListener('click', openAvatarModal);
+    if (el.avatarModalClose) el.avatarModalClose.addEventListener('click', closeAvatarModal);
+    if (el.btnAvatarCancel) el.btnAvatarCancel.addEventListener('click', closeAvatarModal);
+    if (el.avatarModalBackdrop) {
+      el.avatarModalBackdrop.addEventListener('click', (e) => {
+        if (e.target === el.avatarModalBackdrop) closeAvatarModal();
+      });
+    }
+    if (el.btnAvatarSave) {
+      el.btnAvatarSave.addEventListener('click', () => {
+        if (state.avatarDraft) {
+          updateProfile(state.avatarDraft.name, state.avatarDraft.avatar);
+          showToast('Avatar y nombre actualizados.', 'success');
+        }
+        closeAvatarModal();
+      });
+    }
+
+    if (el.roomPill) {
+      el.roomPill.addEventListener('click', () => {
+        el.teamPanel.classList.toggle('hidden');
+        updateTeamUI();
+      });
+    }
+    if (el.btnTeamClose) {
+      el.btnTeamClose.addEventListener('click', () => el.teamPanel.classList.add('hidden'));
+    }
+    if (el.btnCopyLan) {
+      el.btnCopyLan.addEventListener('click', async () => {
+        const txt = el.teamLanUrl.textContent;
+        try {
+          await navigator.clipboard.writeText(txt);
+          showToast('Enlace LAN copiado al portapapeles.', 'success');
+        } catch {
+          showToast(`Comparte esta URL: ${txt}`, 'success');
+        }
+      });
+    }
+    if (el.teamChatForm) {
+      el.teamChatForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const txt = (el.teamChatInput.value || '').trim();
+        if (!txt) return;
+        if (state.mode === 'multi' && MP && MP.isConnected()) {
+          MP.sendChat(txt);
+          el.teamChatInput.value = '';
+        }
+      });
+    }
+    document.querySelectorAll('.quick-chip[data-quick-msg]').forEach((chip) => {
+      chip.addEventListener('click', () => {
+        if (state.mode === 'multi' && MP && MP.isConnected()) {
+          MP.sendChat(chip.dataset.quickMsg);
+        }
+      });
+    });
+
     if (el.btnReset) el.btnReset.addEventListener('click', resetExperience);
     if (el.modalClose) el.modalClose.addEventListener('click', closeModal);
     if (el.modalBackdrop) {
@@ -732,6 +1782,7 @@
           const id = Number(btn.getAttribute('data-station'));
           if (id === 0) {
             closeModal();
+            closeProblemModal();
             teleportToPreset(0, false);
           } else {
             openStation(id, false);
@@ -740,13 +1791,18 @@
       });
     }
 
-    // Atajos de teclado: 0 = vista general, 1-5 = estaciones, E = abrir estación cercana, Esc = cerrar modal
     window.addEventListener('keydown', (e) => {
       if (['INPUT', 'TEXTAREA', 'SELECT'].includes((e.target && e.target.tagName) || '')) return;
       if (e.code === 'Escape') {
         closeModal();
+        closeProblemModal();
+        closeAvatarModal();
+      } else if (e.code === 'KeyP') {
+        if (state.problemModalOpen) closeProblemModal();
+        else openProblemModal();
       } else if (e.code === 'Digit0') {
         closeModal();
+        closeProblemModal();
         teleportToPreset(0, false);
       } else if (e.code.startsWith('Digit')) {
         const n = Number(e.code.replace('Digit', ''));
@@ -756,9 +1812,8 @@
       }
     });
 
-    // Comprobar proximidad a estaciones para mostrar ayuda contextual
     setInterval(() => {
-      if (!el.rig || !el.proximity || !state.started || state.currentStationId) {
+      if (!el.rig || !el.proximity || !state.started || state.currentStationId || state.problemModalOpen) {
         if (el.proximity) el.proximity.classList.add('hidden');
         return;
       }
@@ -782,7 +1837,6 @@
       }
     }, 350);
 
-    // Capturar errores runtime en telemetría
     window.addEventListener('error', (ev) => {
       if (window.__ABP_TELEMETRY__) {
         window.__ABP_TELEMETRY__.errors.push(ev.message || 'Error desconocido');
@@ -798,10 +1852,16 @@
       state.completed = new Set();
       state.hologramState = 'faulty';
       state.readCards = new Set();
+      state.appliedFixes = {};
+      state.pendingProposals = {};
+      state.timeline = [];
       state.susScore = null;
       state.finalScore = 0;
       state.draft.reflection = '';
       updateDockAndProgress();
+    }
+    if (params.get('mode') === 'multi') {
+      setMode('multi');
     }
     if (params.get('autostart') === '1') {
       startExperience(true);
@@ -815,9 +1875,24 @@
       }
     }
     const holoParam = params.get('hologram');
-    if (holoParam && ['faulty', 'diagnosed', 'optimized'].includes(holoParam)) {
-      state.hologramState = holoParam;
-      updateHologramVisual();
+    if (holoParam === 'optimized') {
+      state.appliedFixes = {
+        fix1: { byName: 'Demo', color: '#059669', ts: '' },
+        fix2: { byName: 'Demo', color: '#059669', ts: '' },
+        fix3: { byName: 'Demo', color: '#059669', ts: '' }
+      };
+      state.completed.add(2);
+      state.completed.add(4);
+      updateHologramAndBoard();
+    } else if (holoParam === 'diagnosed') {
+      state.completed.add(2);
+      updateHologramAndBoard();
+    } else if (holoParam === 'partial') {
+      state.completed.add(2);
+      state.appliedFixes = {
+        fix1: { byName: 'Demo', color: '#059669', ts: '' }
+      };
+      updateHologramAndBoard();
     }
     const stationParam = params.get('station');
     if (stationParam) {
@@ -826,37 +1901,68 @@
         startExperience(false);
         if (state.unlockedUpTo < id) state.unlockedUpTo = id;
         for (let i = 1; i < id; i++) state.completed.add(i);
-        if (id >= 3 && state.hologramState === 'faulty') state.hologramState = 'diagnosed';
-        if (id === 5) state.hologramState = 'optimized';
+        if (id === 5) {
+          state.appliedFixes = {
+            fix1: { byName: 'Demo', color: '#059669', ts: '' },
+            fix2: { byName: 'Demo', color: '#059669', ts: '' },
+            fix3: { byName: 'Demo', color: '#059669', ts: '' }
+          };
+        }
         updateDockAndProgress();
         openStation(id, true);
         if (params.get('instant') === '1') teleportToPreset(id, true);
       }
+    }
+    if (params.get('problem') === '1') {
+      openProblemModal();
     }
     if (params.get('telemetry') === '1' && el.telemetryPanel) {
       el.telemetryPanel.classList.remove('hidden');
     }
   }
 
-  // API pública para interacción desde la escena y pruebas automatizadas E2E
   window.ABPApp = {
     openStation,
     closeModal,
+    openProblemModal,
+    closeProblemModal,
     teleportToPreset,
     startExperience,
     resetExperience,
     exportTelemetryJSON,
     updateTelemetryUI,
-    getState: () => ({
-      started: state.started,
-      currentStationId: state.currentStationId,
-      unlockedUpTo: state.unlockedUpTo,
-      completed: Array.from(state.completed),
-      hologramState: state.hologramState,
-      readCards: Array.from(state.readCards),
-      susScore: state.susScore,
-      finalScore: state.finalScore
-    })
+    setMode,
+    joinMultiplayer,
+    updateProfile,
+    refreshRoomsList,
+    openAvatarModal,
+    getState: () => {
+      const m = getCurrentMetrics();
+      return {
+        started: state.started,
+        mode: state.mode,
+        profile: { name: state.profile.name, avatar: { ...state.profile.avatar } },
+        room: state.roomState
+          ? {
+              id: state.roomState.id,
+              name: state.roomState.name,
+              userCount: state.roomState.userCount,
+              maxUsers: state.roomState.maxUsers
+            }
+          : null,
+        currentStationId: state.currentStationId,
+        problemModalOpen: state.problemModalOpen,
+        unlockedUpTo: state.unlockedUpTo,
+        completed: Array.from(state.completed),
+        appliedFixes: Object.keys(state.appliedFixes),
+        pendingProposals: Object.keys(state.pendingProposals || {}),
+        hologramState: m.stageLevel,
+        liveMetrics: { latencyMs: m.latencyMs, errorRatePct: m.errorRatePct, cpuPct: m.cpuPct, sqlSecurity: m.sqlSecurity },
+        readCards: Array.from(state.readCards),
+        susScore: state.susScore,
+        finalScore: state.finalScore
+      };
+    }
   };
 
   document.addEventListener('DOMContentLoaded', () => {
@@ -881,7 +1987,35 @@
       };
     }
     cacheElements();
+    loadProfile();
     loadState();
+
+    if (MP) {
+      welcomeCustomizer = buildCustomizerControls(
+        {
+          shirtContainer: el.shirtSwatches,
+          skinContainer: el.skinSwatches,
+          accContainer: el.accessoryPills,
+          nameInput: el.playerNameInput,
+          previewCanvas: el.avatarPreview
+        },
+        () => state.profile,
+        saveProfile
+      );
+      welcomeCustomizer.refresh();
+
+      modalCustomizer = buildCustomizerControls(
+        {
+          shirtContainer: el.modalShirtSwatches,
+          skinContainer: el.modalSkinSwatches,
+          accContainer: el.modalAccessoryPills,
+          nameInput: el.modalPlayerName,
+          previewCanvas: el.modalAvatarPreview
+        },
+        () => state.avatarDraft || state.profile
+      );
+    }
+
     bindEvents();
     updateDockAndProgress();
 

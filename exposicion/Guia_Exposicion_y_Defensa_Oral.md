@@ -1,107 +1,89 @@
 # Guía de Exposición (10 min) y Defensa Oral — Tema 7
 
-**Proyecto:** Aula Virtual 3D para la enseñanza de Aprendizaje Basado en Problemas (ABP)  
+**Proyecto:** Aula Virtual 3D para ABP (Monousuario y Multiusuario LAN, máx. 4 usuarios/aula)  
 **Grupo:** Programadores (Gael Rivera, Olmer Armijos, Génesis Vásconez, Allison Jaramillo)  
 **Asignatura:** Entornos Virtuales de Aprendizaje (EVA) — Séptimo Semestre, ESPOCH  
 **Docente:** Ing. Danilo Pástor Ramírez, Ph.D.  
-**Archivos de apoyo:** `exposicion/Presentacion_Tema7_Programadores.html` (y su respaldo PDF) · Demo en `http://127.0.0.1:8080`
+**Demo:** `cd aula-virtual-3d; node server.js` → `http://127.0.0.1:3000/?fresh=1` (y URL LAN para compañeros)
 
 ---
 
-## 1. Estrategia estricta frente a la rúbrica (Nivel Óptimo)
-
-- **Exposición (1/1 punto):**
-  - *Desenvolvimiento:* Memoriza únicamente el **mapa mental de la Sección 2**; **no lleves hojas, celular ni notas**.
-  - *Precisión:* Respeta los cortes de tiempo de la Sección 3 (**total: 10:00 min exactos**).
-  - *Ejecución:* Las diapositivas tienen menos de 25 palabras cada una y mucho apoyo visual. Mira al docente y al curso; señala la captura solo 1–2 segundos cuando sea necesario.
-  - *Seguridad:* Ten el servidor `node aula-virtual-3d/server.js` **encendido antes de pasar al frente** y la pestaña `http://127.0.0.1:8080/?fresh=1` abierta. Si falla el proyector o el ratón, usa las capturas de la Diapositiva 6 sin interrumpir el ritmo.
-- **Respuestas a preguntas (1/1 punto):**
-  - *Efectividad:* Responde primero **en una frase directa** lo que preguntó el docente.
-  - *Seguridad:* Mantén la mirada en el docente; **no mires a tus compañeros** buscando confirmación.
-  - *Precisión:* Fórmula **20–35 segundos**: **Respuesta directa → Dato/evidencia real del proyecto → Cierre corto**.
-
----
-
-## 2. Mapa mental de 1 página (para ensayar y exponer SIN notas)
+## 1. Mapa mental de 1 página (para exponer SIN hojas ni notas)
 
 ```text
-TEMA 7: AULA VIRTUAL 3D PARA ABP (GRUPO PROGRAMADORES)
- ├── 1. Problema    → Teoría estática no entrena diagnóstico real → Caso Matrículas FIE (8 400 ms, 34% 503, 98% CPU)
- ├── 2. Pedagogía   → ABP (Barrows, Hmelo-Silver, O'Grady) + CAMIL (presencia, agencia, baja carga cognitiva)
- ├── 3. Tecnología  → Three.js (AFRAME.THREE, instancia única) + A-Frame 1.6.0 + Node.js 100% offline + WebXR
- ├── 4. 5 Estaciones→ E1 Problema → E2 Logs (ámbar) → E3 Fichas → E4 Parches (verde) → E5 Métricas + SUS + JSON
- ├── 5. Pruebas     → Chrome y Edge × 3 resoluciones (SwiftShader headless) | 10/10 E2E | 0 errores consola
- │                    Carga: 105–408 ms | 127 draw calls | 5 324 triángulos | 8.77 MB heap
- └── 6. Cierre      → Monousuario y SUS pendiente piloto → Futuro: WebSockets, InstancedMesh, piloto ≥20 alumnos
+TEMA 7: AULA VIRTUAL 3D PARA ABP (MONO + MULTI LAN · MÁX. 4/AULA)
+ ├── 1. Problema     → Brecha teoría-práctica → Matrículas FIE (8 400 ms, 34% 503, 98% CPU)
+ ├── 2. Pedagogía    → ABP en grupos pequeños (4/aula) + CAMIL (presencia, agencia, baja carga)
+ ├── 3. Tecnología   → Three.js (AFRAME.THREE) + A-Frame 1.6.0 + Node HTTP + WebSocket RFC 6455
+ ├── 4. Visibilidad  → Pizarra panorámica + Panel Ver Problema (P) + Holograma con nodos etiquetados
+ ├── 5. Colaboración → Borrador en vivo + Co-validación E1–E3 (Autor + Revisor) + E4 máx. 2 parches + Chat
+ ├── 6. Pruebas      → 10/10 E2E (96/100) + 7/7 LAN (4/4, room_full, collab_limit) + 0 errores consola
+ │                     Carga 120–472 ms | 149 draw calls | 5 488 triángulos | 12.1–18.1 MB heap
+ └── 7. Futuro       → Persistencia SQLite, voz WebRTC, InstancedMesh y piloto SUS ≥20 alumnos
 ```
 
 ---
 
-## 3. Cronograma exacto de 10 minutos
+## 2. Cronograma exacto (10:00 min)
 
-| Diap. | Tiempo | Duración | Idea clave que dices (en tus palabras) | Modo 4 expositores |
+| Diap. | Tiempo | Duración | Punto clave | Modo 4 expositores |
 | :---: | :---: | :---: | :--- | :--- |
-| 1 | 0:00–0:35 | 35 s | Saludo, Tema 7, reto de unir Aula 3D + ABP con software propio offline. | Gael |
-| 2 | 0:35–1:20 | 45 s | Por qué diapositivas no bastan; caso real de Matrículas FIE; ventaja de web abierta sin licencias. | Génesis |
-| 3 | 1:20–2:30 | 70 s | Ciclo ABP (problema antes de teoría) y cómo CAMIL justifica presencia, agencia y HUD limpio. | Génesis |
-| 4 | 2:30–3:45 | 75 s | Arquitectura de 4 capas; por qué usamos `AFRAME.THREE` (instancia única) y `vendor/aframe.min.js`. | Gael |
-| 5 | 3:45–4:25 | 40 s | Mapa de las 5 estaciones y cómo el holograma pasa de crítico a óptimo. | Olmer |
-| 6 | 4:25–7:10 | **2 min 45 s** | **DEMO EN VIVO:** `0` Vista general → `1` Problema → `2` Diagnóstico (ámbar) → `4` Parches (verde) → `5` Validación. | Olmer |
-| 7 | 7:10–8:15 | 65 s | Ambientes reales Chrome vs. Edge bajo SwiftShader; explicar honestamente carga (105–408 ms) y FPS (14–50). | Allison |
-| 8 | 8:15–9:00 | 45 s | 10/10 E2E, 0 errores, 127 draw calls, `scoreABP=96` (por probar error en TC-04) y móvil sin overflow. | Allison |
-| 9 | 9:00–9:40 | 40 s | 3 conclusiones alineadas a objetivos + limitaciones honestas y trabajo futuro. | Gael |
-| 10 | 9:40–10:00 | 20 s | Cierre corto e invitación a preguntas. | Todos / Gael |
-
-> **Nota para exposición individual:** si presentas tú solo, mantén exactamente los mismos tiempos (total 10:00 min). Ensaya una vez con cronómetro; si te retrasas en la demo, salta directo de Estación `2` a `4` (el mensaje central ya se ve con el cambio de color del holograma).
+| 1 | 0:00–0:35 | 35 s | Tema 7, modo Mono y Multi LAN, cero dependencias externas. | Gael |
+| 2 | 0:35–1:20 | 45 s | Por qué diapositivas no bastan y valor del límite 4/aula. | Génesis |
+| 3 | 1:20–2:30 | 70 s | ABP en grupos pequeños + CAMIL (presencia, agencia, claridad). | Génesis |
+| 4 | 2:30–3:45 | 75 s | Arquitectura 4 capas: `AFRAME.THREE` + `ws-lite.js` RFC 6455. | Gael |
+| 5 | 3:45–4:25 | 40 s | 5 estaciones y caída escalonada `8 400 → 2 900 → 680 → 145 ms`. | Olmer |
+| 6 | 4:25–7:10 | **2 min 45 s** | **DEMO EN VIVO:** `P` Ver Problema → `1`–`2` co-validación → `4` parches → `5` roles. | Olmer |
+| 7 | 7:10–8:15 | 65 s | Chrome vs. Edge bajo SwiftShader (120–472 ms, 13–48 FPS). | Allison |
+| 8 | 8:15–9:00 | 45 s | 10/10 E2E (`96/100`), 7/7 LAN y 2 pestañas Chrome con 0 errores. | Allison |
+| 9 | 9:00–9:40 | 40 s | Conclusiones + limitaciones honestas (RAM, sin voz, piloto SUS). | Gael |
+| 10 | 9:40–10:00 | 20 s | Cierre e invitación a preguntas. | Todos / Gael |
 
 ---
 
-## 4. Banco de 15 preguntas probables del docente (20–35 s cada una)
+## 3. Banco de 15 preguntas probables (respuestas de 20–35 s)
 
-### A. Pedagogía y ABP
-1. **¿Qué diferencia este aula virtual de un simple cuestionario web?**
-   > La diferencia es el contexto espacial y la agencia visual. En un cuestionario el estudiante solo marca opciones; aquí recorre cinco zonas que reflejan las fases del ABP y ve en el holograma central cómo el diagnóstico y los parches cambian el estado de la arquitectura. Eso alinea la actividad con la presencia y agencia que plantea el modelo CAMIL.
+1. **¿Cómo garantizan que en Multiusuario realmente colaboren y no gane el primero?**  
+   En E1 a E3 activamos co-validación obligatoria: un integrante propone y otro distinto debe revisar y confirmar desde el banner superior; el servidor bloquea la auto-confirmación. Además, en E4 cada persona puede aplicar máximo 2 de los 3 parches, obligando a repartirse el trabajo.
 
-2. **¿Por qué usan cinco estaciones y no una sola pantalla?**
-   > Porque el ABP exige respetar el orden cognitivo: primero delimitar hechos, luego analizar evidencias, investigar conceptos y recién después proponer una solución. Separarlas en cinco estaciones con bloqueo progresivo evita que el estudiante adivine la respuesta sin pasar por el diagnóstico.
+2. **¿Qué pasa si entra un 5.º usuario a un aula llena?**  
+   Cada sala tiene límite estricto de 4 usuarios. Si el 5.º selecciona manualmente un aula `4/4`, el servidor responde `room_full` y la bloquea; con *Asignación automática*, crea `Aula 2` automáticamente con progreso aislado.
 
-3. **¿Cómo aplican la retroalimentación formativa?**
-   > Si el estudiante clasifica mal un hecho o elige un parche inseguro, la estación bloquea el avance, explica qué evidencia falta y registra el intento adicional restando cuatro puntos al puntaje final. Así lo comprobamos en el caso de prueba TC-04, donde el puntaje bajó de 100 a 96.
+3. **¿Cómo saben qué aportó cada integrante al final?**  
+   El servidor registra cada rol y acción (`Propuesta E1`, `Revisión E1`, `Parche SQL`, `Parche Pool`, `Parche Redis`, `Fichas` y `Reflexión E5`), calcula puntos y porcentaje de participación, y los muestra en Estación 5 y en el JSON exportado.
 
-4. **¿El estudiante puede aprender conceptos si solo interactúa con el caso?**
-   > Sí, porque la Estación 3 obliga a abrir tres fichas técnicas sobre índices B-Tree con SQL parametrizado, connection pooling con `finally` y caché Redis con TTL, y luego aprobar una comprobación conceptual antes de entrar al laboratorio de código.
+4. **¿Usaron Socket.io u otra librería externa para WebSocket?**  
+   No. Programamos `ws-lite.js` siguiendo RFC 6455 usando únicamente `http` y `crypto` nativos de Node.js. Así el proyecto sigue siendo 100 % offline y sin dependencias adicionales en servidor.
 
-5. **¿Realmente validaron la usabilidad con estudiantes usando SUS?**
-   > No inventamos encuestas. El instrumento SUS de Brooke (1996) está programado y validado matemáticamente en la Estación 5; en la prueba automatizada TC-08 verificamos el cálculo exacto (`92.5/100`), y dejamos como trabajo futuro aplicarlo en un piloto real con al menos 20 estudiantes.
+5. **¿Cómo resuelven que el usuario no entienda el problema general?**  
+   Reemplazamos la pizarra inicial por una pizarra panorámica dividida en texto claro y telemetría en vivo, movimos la placa del holograma al borde del podio, etiquetamos cada nodo (`Clientes`, `API`, `Pool`, `BD SQL`, `Redis`) y agregamos el panel `Ver Problema` con tecla `P`.
 
-### B. Arquitectura y Decisiones Técnicas
-6. **¿Por qué eligieron Three.js + A-Frame en lugar de Unity o FrameVR?**
-   > Porque A-Frame y Three.js corren nativamente en cualquier navegador con WebGL, ocupan apenas 1.41 MB en local y no dependen de licencias ni internet. Unity exigía builds pesados y FrameVR nos quitaba control sobre el código de evaluación y el funcionamiento offline.
+6. **¿En Monousuario también se ve cómo se resuelve el problema?**  
+   Sí. Cada parche en Estación 4 se aplica de forma individual y baja la latencia en vivo (`8 400 → 2 900 → 680 → 145 ms`), encendiendo en verde el nodo respectivo tanto en 3D como en el panel `Ver Problema`.
 
-7. **¿Qué ventaja tiene usar `AFRAME.THREE` en vez de instalar `three` aparte?**
-   > Evita cargar dos instancias distintas de Three.js en memoria, lo que suele romper materiales, texturas o contextos WebGL. Además reduce el tamaño del paquete offline y asegura compatibilidad total con la versión 1.6.0 de A-Frame.
+7. **¿Por qué cambiaron del puerto 8080 al 3000?**  
+   En Windows 11 el puerto 8080 suele estar reservado por Hyper-V, WSL2 o WinNAT, generando `EACCES`. Ahora `server.js` inicia en `3000`, escucha en `0.0.0.0` para LAN y tiene respaldo automático si el puerto está ocupado.
 
-8. **¿Por qué generaron el aula por código en vez de importar modelos `.glb`?**
-   > Para controlar el peso y el conteo de triángulos. El aula completa pesa pocos kilobytes en JavaScript, tiene 5 324 triángulos y 127 draw calls, y carga en 105 a 408 ms sin descargar mallas externas pesadas.
+8. **¿Por qué eligieron Three.js + A-Frame en lugar de Unity o FrameVR?**  
+   Corre en navegador sin instalaciones pesadas ni licencias, `vendor/aframe.min.js` pesa solo 1.41 MB en local y nos dio control total sobre la lógica ABP, la red LAN y la telemetría.
 
-9. **¿Cómo logran que el texto de las pizarras 3D se vea nítido en español?**
-   > En vez de `<a-text>`, creamos el componente `canvas-board` que dibuja cada pizarra sobre un `<canvas>` 2D de alta resolución y lo aplica como `CanvasTexture` con acentos y ñ exactos.
+9. **¿Qué ventaja tiene usar `AFRAME.THREE`?**  
+   Mantiene una sola instancia de Three.js en memoria, evitando conflictos de materiales o contextos WebGL y reduciendo el peso offline.
 
-10. **¿Funciona con gafas de realidad virtual reales?**
-    > Sí en lo arquitectónico, porque A-Frame 1.6.0 se apoya en la API WebXR del W3C y los pedestales funcionan con raycaster. En esta entrega priorizamos el modo escritorio y móvil para el laboratorio, y el modo visor solo requiere servir la escena por HTTPS o `localhost` en un navegador compatible con WebXR.
+10. **¿Funciona con gafas VR reales?**  
+    La arquitectura soporta WebXR del W3C. En LAN por `http://` corre en PC y celular; para activar el modo visor VR fuera de `localhost` basta servirlo bajo `https://`.
 
-### C. Pruebas, Métricas y Limitaciones
-11. **¿Por qué los FPS de escritorio marcaron 14 a 17 FPS en su tabla?**
-    > Porque las pruebas automatizadas corrieron en modo *headless* sobre SwiftShader, que renderiza WebGL por CPU sin tarjeta gráfica dedicada. Aun en ese escenario conservador, en móvil (390×844) alcanzó 48 a 50 FPS, y en un navegador normal con GPU la fluidez es mucho mayor.
+11. **¿Por qué los FPS de escritorio marcaron 13–17 FPS en la tabla?**  
+    Las pruebas automatizadas corrieron *headless* sobre SwiftShader (WebGL por CPU, sin GPU). Aun así en móvil marcó 45–48 FPS y en un navegador normal con aceleración GPU la fluidez es mucho mayor.
 
-12. **¿Cómo verificaron que el lienzo WebGL no saliera negro en las pruebas?**
-    > Usamos `gl.readPixels` en una cuadrícula de 48 puntos sobre el contexto WebGL real, validando luminancia promedio mayor a 15 y al menos 4 cubetas distintas de color. En las capturas reales obtuvimos entre 156 y 215 de luminancia promedio.
+12. **¿Cómo evitaron que el cálculo de puntaje penalizara los 3 parches de E4?**  
+    Ajustamos el baseline de `computeFinalScore()` a 6 intentos válidos (E1, E2, E3 más los 3 parches de E4), de modo que sin errores da 100/100 y con el error intencional de `TC-04` da exactamente 96/100.
 
-13. **¿Cuáles son las métricas más importantes del caso ABP y de dónde salen?**
-    > Las métricas de 8 400 ms → 145 ms, 34 % → 0.2 % de errores 503 y 98 % → 24 % de CPU corresponden al **escenario didáctico simulado** de Matrículas FIE; en cambio, la carga (105–408 ms), los FPS, los 127 draw calls y el heap JS (8.77–18.11 MB) son **mediciones reales** de nuestra aplicación 3D.
+13. **¿Realmente encuestaron a estudiantes con SUS?**  
+    No inventamos encuestas. La escala SUS (Brooke, 1996) está programada y verificada matemáticamente (`92.5/100` en `TC-08`), lista para aplicarse en un piloto real con al menos 20 estudiantes.
 
-14. **¿Cuál es la principal limitación actual de su prototipo?**
-    > Es monousuario y el caso está definido en `abp-data.js`. Aunque la escena ya está lista para crecer, todavía no incluye avatares sincronizados para trabajo colaborativo en tiempo real ni un editor visual para docentes.
+14. **¿Cuáles son las limitaciones actuales?**  
+    Las salas se guardan en memoria RAM (sin persistencia en base de datos), la coordinación usa chat de texto sin audio WebRTC y el piloto SUS con usuarios reales está pendiente.
 
-15. **Si tuvieran un mes más, ¿qué mejorarían primero?**
-    > Primero añadiríamos WebSockets en Node.js para sesiones colaborativas de grupos de tres a cuatro estudiantes; segundo usaríamos `THREE.InstancedMesh` para bajar los draw calls a menos de 60; y tercero ejecutaríamos un piloto real con pre-test, post-test y cuestionario SUS.
+15. **¿Qué mejorarían en una siguiente versión?**  
+    Primero persistencia en SQLite para conservar sesiones y notas; segundo voz opcional con WebRTC dentro de cada aula; y tercero `THREE.InstancedMesh` para reducir los 149 draw calls actuales.

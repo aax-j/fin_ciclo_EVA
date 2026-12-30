@@ -65,7 +65,7 @@ def generate_architecture_diagram():
     # Encabezado
     draw.rectangle([0, 0, W, 112], fill=NAVY)
     draw.text((48, 24), "Arquitectura en Capas del Aula Virtual 3D para ABP", fill=WHITE, font=f_title)
-    draw.text((48, 69), "Stack WebGL / WebXR: Three.js + A-Frame 1.6.0 · Ejecución local 100% offline (ESPOCH — Grupo Programadores)", fill=(186, 230, 253), font=f_sub)
+    draw.text((48, 69), "Three.js + A-Frame 1.6.0 · Modo Monousuario y Multiusuario LAN (máx. 4/aula) · 100% offline", fill=(186, 230, 253), font=f_sub)
 
     layers = [
         {
@@ -74,8 +74,8 @@ def generate_architecture_diagram():
             "title": "CAPA 1 · Presentación e Interacción (WebXR + HUD HTML/CSS)",
             "accent": BLUE,
             "boxes": [
-                ("Pantalla de Bienvenida y HUD", "Progreso 0–5 estaciones, alertas\ny controles de cámara (0–5, E)"),
-                ("Modales ABP Responsivos", "Formularios, logs de diagnóstico,\nfichas técnicas y cuestionario SUS"),
+                ("Bienvenida, Avatar y Aulas", "Modo Mono/Multi, nombre obligatorio,\navatar editable y salas (máx. 4/aula)"),
+                ("Panel Ver Problema y Modales", "Diagrama vivo 5 nodos, parches E4,\nco-validación, chat y cuestionario SUS"),
                 ("Visor WebGL / WebXR", "Navegador escritorio, móvil\ny soporte a visores VR")
             ]
         },
@@ -85,9 +85,9 @@ def generate_architecture_diagram():
             "title": "CAPA 2 · Motor Escénico A-Frame 1.6.0 (Entidad–Componente–Sistema)",
             "accent": CYAN,
             "boxes": [
-                ("procedural-classroom", "Aula 18×14×4.8 m, mobiliario,\nracks y texturas CanvasTexture"),
-                ("architecture-hologram", "Nodos Cliente/API/BD/Caché;\nestados faulty → diagnosed → optimized"),
-                ("abp-station & student-rig", "5 pedestales con raycaster,\ncolisiones suaves y teletransporte")
+                ("procedural-classroom & board", "Aula 18×14×4.8 m, mobiliario y\nproblem-master-board panorámica"),
+                ("architecture-hologram", "Nodos etiquetados, placa en podio;\nparches SQL → Pool → Redis en vivo"),
+                ("remote-avatar & student-rig", "Avatares 3D animados (gafas/VR/gorra),\ncolisiones suaves y teletransporte")
             ]
         },
         {
@@ -96,20 +96,20 @@ def generate_architecture_diagram():
             "title": "CAPA 3 · Motor Gráfico Three.js (AFRAME.THREE / WebGL)",
             "accent": NAVY,
             "boxes": [
-                ("Grafo de Escena y Geometrías", "BufferGeometry, cilindros, anillos,\noctaedros y partículas animadas"),
+                ("Grafo de Escena y Geometrías", "BufferGeometry, cilindros, anillos,\navatares articulados y partículas"),
                 ("Materiales e Iluminación", "MeshStandardMaterial, emissive,\nluces ambient/hemisphere/directional"),
-                ("CanvasTexture & Render Info", "Pizarras nítidas en español y\nconteo de draw calls / triángulos")
+                ("CanvasTexture & Render Info", "Pizarras nítidas, placas de nombre\ny conteo de draw calls / triángulos")
             ]
         },
         {
             "y": 680,
             "h": 148,
-            "title": "CAPA 4 · Lógica Pedagógica ABP, Telemetría y Servidor Offline",
+            "title": "CAPA 4 · Colaboración LAN, Lógica ABP y Servidor Offline",
             "accent": GREEN,
             "boxes": [
-                ("js/abp-data.js y app.js", "Caso real de matrículas FIE,\nreglas de validación y puntaje"),
-                ("telemetry-monitor + JSON", "FPS, frame time, heap JS,\nintentos y exportación local"),
-                ("server.js (Node.js nativo)", "HTTP estático en 127.0.0.1:8080\nsirviendo vendor/aframe.min.js")
+                ("js/abp-data.js, app.js, mp.js", "Borradores compartidos, co-validación,\nparches progresivos y contribuciones"),
+                ("telemetry-monitor + /api/rooms", "FPS, frame time, heap JS,\ncupo N/4 y exportación JSON"),
+                ("server.js + ws-lite.js (Node)", "HTTP 0.0.0.0:3000 + WebSocket RFC 6455\nnativo (0 dependencias externas)")
             ]
         }
     ]
@@ -158,7 +158,7 @@ def generate_architecture_diagram():
             draw_arrow_right(draw, sx + 214, sx + 244, fy + 35, color=SLATE, width=3)
         sx += 248
 
-    draw.text((48, 932), "Nota: Una sola instancia de Three.js (AFRAME.THREE) evita conflictos WebGL y reduce el consumo de memoria.", fill=MUTED, font=f_small)
+    draw.text((48, 932), "Nota: Instancia única de Three.js (AFRAME.THREE) y servidor WebSocket nativo RFC 6455 sin dependencias externas.", fill=MUTED, font=f_small)
 
     out_path = os.path.join(EVIDENCE_DIR, "fig1_arquitectura_sistema.png")
     img.save(out_path, "PNG")

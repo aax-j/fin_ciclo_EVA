@@ -46,7 +46,7 @@
                          "page":  5
                      },
                      {
-                         "title":  "4.4. Tecnologías WebGL, WebXR, Three.js y A-Frame",
+                         "title":  "4.4. Tecnologías WebGL, WebXR, Three.js, A-Frame y WebSocket",
                          "level":  2,
                          "page":  5
                      },
@@ -73,12 +73,12 @@
                      {
                          "title":  "5.3. Proceso de desarrollo incremental",
                          "level":  2,
-                         "page":  7
+                         "page":  6
                      },
                      {
                          "title":  "5.4. Protocolo de pruebas y validación",
                          "level":  2,
-                         "page":  7
+                         "page":  6
                      },
                      {
                          "title":  "6. Procedimiento",
@@ -86,29 +86,29 @@
                          "page":  8
                      },
                      {
-                         "title":  "Paso 1: Servidor local offline en Node.js",
+                         "title":  "Paso 1: Servidor HTTP/LAN con respaldo de puertos y WebSocket nativo",
                          "level":  2,
                          "page":  8
                      },
                      {
-                         "title":  "Paso 2: Construcción procedural del aula con AFRAME.THREE",
+                         "title":  "Paso 2: Pizarra panorámica, holograma etiquetado y avatares 3D",
                          "level":  2,
                          "page":  8
                      },
                      {
-                         "title":  "Paso 3: Holograma central reactivo y pedestales interactivos",
+                         "title":  "Paso 3: Simulación progresiva de recuperación y motor colaborativo",
                          "level":  2,
                          "page":  9
                      },
                      {
-                         "title":  "Paso 4: Navegación, telemetría e integración pedagógica",
+                         "title":  "Paso 4: Interfaz Ver Problema, identidad obligatoria y contribución",
                          "level":  2,
                          "page":  9
                      },
                      {
-                         "title":  "Paso 5: Ajustes visuales detectados durante la inspección",
+                         "title":  "Paso 5: Correcciones detectadas durante la inspección visual",
                          "level":  2,
-                         "page":  10
+                         "page":  9
                      },
                      {
                          "title":  "7. Materiales y Recursos",
@@ -118,32 +118,32 @@
                      {
                          "title":  "8. Ambientes de pruebas",
                          "level":  1,
-                         "page":  12
+                         "page":  11
                      },
                      {
                          "title":  "9. Resultados",
                          "level":  1,
-                         "page":  12
+                         "page":  11
                      },
                      {
                          "title":  "9.1. Desempeño gráfico real en navegadores",
                          "level":  2,
+                         "page":  11
+                     },
+                     {
+                         "title":  "9.2. Validación funcional E2E (Monousuario) y colaborativa (LAN)",
+                         "level":  2,
                          "page":  12
                      },
                      {
-                         "title":  "9.2. Validación funcional de extremo a extremo (E2E)",
+                         "title":  "9.3. Evidencias visuales del aula, resolución progresiva y colaboración",
                          "level":  2,
                          "page":  13
                      },
                      {
-                         "title":  "9.3. Evidencias visuales del recorrido ABP en el aula virtual 3D",
-                         "level":  2,
-                         "page":  14
-                     },
-                     {
                          "title":  "9.4. Discusión crítica",
                          "level":  2,
-                         "page":  17
+                         "page":  16
                      },
                      {
                          "title":  "10. Conclusiones",
@@ -153,40 +153,40 @@
                      {
                          "title":  "11. Recomendaciones",
                          "level":  1,
-                         "page":  18
+                         "page":  17
                      },
                      {
                          "title":  "12. Referencias Bibliográficas",
                          "level":  1,
-                         "page":  19
+                         "page":  18
                      },
                      {
                          "title":  "13. Anexos",
                          "level":  1,
-                         "page":  20
+                         "page":  19
                      },
                      {
-                         "title":  "Anexo A. Evidencia visual de adaptabilidad en dispositivo móvil",
+                         "title":  "Anexo A. Adaptabilidad responsiva en dispositivo móvil",
                          "level":  2,
-                         "page":  20
+                         "page":  19
                      },
                      {
-                         "title":  "Anexo B. Estructura del proyecto e instrucciones de ejecución local",
+                         "title":  "Anexo B. Estructura actualizada del proyecto y despliegue LAN",
                          "level":  2,
-                         "page":  21
+                         "page":  20
                      },
                      {
                          "title":  "Anexo C. Extracto real de resultados_pruebas.json",
                          "level":  2,
-                         "page":  22
+                         "page":  20
                      },
                      {
                          "title":  "Anexo D. Instrumento SUS y criterios de verificación de la rúbrica",
                          "level":  2,
-                         "page":  22
+                         "page":  21
                      }
                  ],
-    "totalPages":  22,
+    "totalPages":  21,
     "figures":  [
                     {
                         "label":  "Figura 1",
@@ -196,42 +196,47 @@
                     {
                         "label":  "Figura 2",
                         "title":  "Comparativa real de tiempo de carga y FPS entre Chrome y Edge",
-                        "page":  13
+                        "page":  12
                     },
                     {
                         "label":  "Figura 3",
-                        "title":  "Vista general del aula virtual 3D y holograma en estado inicial",
-                        "page":  14
+                        "title":  "Vista general del aula 3D con pizarra panorámica y nodos etiquetados",
+                        "page":  13
                     },
                     {
                         "label":  "Figura 4",
-                        "title":  "Estación 1: planteamiento del problema y clasificación de hechos",
-                        "page":  15
+                        "title":  "Panel Ver Problema con resolución progresiva (2/3 parches)",
+                        "page":  14
                     },
                     {
                         "label":  "Figura 5",
-                        "title":  "Estación 2: análisis de logs del rack y selección de causas raíz",
-                        "page":  15
+                        "title":  "Selector de modo, personalizador de avatar y salas (máx. 4)",
+                        "page":  14
                     },
                     {
                         "label":  "Figura 6",
-                        "title":  "Estación 3: biblioteca de fichas técnicas y verificación conceptual",
-                        "page":  16
+                        "title":  "Co-validación en vivo, banner de revisión, chat y avatar remoto",
+                        "page":  15
                     },
                     {
                         "label":  "Figura 7",
-                        "title":  "Estación 4: refactorización técnica y transición del holograma a óptimo",
-                        "page":  16
+                        "title":  "Estación 4 con aplicación individual de parches técnicos",
+                        "page":  15
                     },
                     {
                         "label":  "Figura 8",
-                        "title":  "Estación 5: comparativa Antes vs. Después, reflexión y escala SUS",
-                        "page":  17
+                        "title":  "Estación 5 con comparativa, roles y contribuciones del equipo",
+                        "page":  16
                     },
                     {
                         "label":  "Figura 9",
-                        "title":  "Adaptabilidad responsiva del aula virtual 3D en viewport móvil (390×844)",
-                        "page":  20
+                        "title":  "Estación 2: diagnóstico con logs del rack de servidores",
+                        "page":  16
+                    },
+                    {
+                        "label":  "Figura 10",
+                        "title":  "Adaptabilidad responsiva en viewport móvil (390×844)",
+                        "page":  19
                     }
                 ],
     "tables":  [
@@ -242,32 +247,37 @@
                    },
                    {
                        "label":  "Tabla 2",
-                       "title":  "Software, bibliotecas, estándares y herramientas empleadas",
+                       "title":  "Software, bibliotecas, estándares y módulos propios",
                        "page":  10
                    },
                    {
                        "label":  "Tabla 3",
-                       "title":  "Recursos didácticos y distribución de responsabilidades del grupo Programadores",
-                       "page":  11
+                       "title":  "Recursos didácticos y distribución del grupo Programadores",
+                       "page":  10
                    },
                    {
                        "label":  "Tabla 4",
                        "title":  "Matriz de ambientes de pruebas y resoluciones evaluadas",
-                       "page":  12
+                       "page":  11
                    },
                    {
                        "label":  "Tabla 5",
-                       "title":  "Resultados reales de carga, FPS y complejidad gráfica por navegador y resolución",
-                       "page":  12
+                       "title":  "Resultados reales de carga, FPS y complejidad gráfica",
+                       "page":  11
                    },
                    {
                        "label":  "Tabla 6",
-                       "title":  "Matriz de resultados de la suite funcional E2E (10 casos de prueba)",
-                       "page":  13
+                       "title":  "Matriz de resultados de la suite funcional E2E (10 casos)",
+                       "page":  12
                    },
                    {
                        "label":  "Tabla 7",
-                       "title":  "Correspondencia entre objetivos específicos y evidencias verificadas",
+                       "title":  "Validación colaborativa multiusuario LAN (máx. 4 por aula)",
+                       "page":  12
+                   },
+                   {
+                       "label":  "Tabla 8",
+                       "title":  "Correspondencia entre objetivos específicos y evidencias",
                        "page":  17
                    }
                ]

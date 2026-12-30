@@ -518,12 +518,219 @@
   });
 
   /* ------------------------------------------------------------------ */
+  /* Componente problem-master-board: Centro de mando panorámico 3D      */
+  /* Izquierda: problema claro en texto | Derecha: métricas en vivo      */
+  /* ------------------------------------------------------------------ */
+  AFRAME.registerComponent('problem-master-board', {
+    schema: {
+      width: { type: 'number', default: 7.4 },
+      height: { type: 'number', default: 2.55 }
+    },
+    init: function () {
+      this.canvas = document.createElement('canvas');
+      this.canvas.width = 1480;
+      this.canvas.height = Math.round(1480 * (this.data.height / this.data.width));
+      this.texture = new THREE.CanvasTexture(this.canvas);
+      this.texture.colorSpace = THREE.SRGBColorSpace;
+
+      const geo = new THREE.PlaneGeometry(this.data.width, this.data.height);
+      const mat = new THREE.MeshStandardMaterial({
+        map: this.texture,
+        roughness: 0.42,
+        metalness: 0.04
+      });
+      this.boardMesh = new THREE.Mesh(geo, mat);
+
+      const frameGeo = new THREE.BoxGeometry(this.data.width + 0.16, this.data.height + 0.16, 0.09);
+      const frameMat = new THREE.MeshStandardMaterial({
+        color: '#0f172a',
+        roughness: 0.38,
+        metalness: 0.55
+      });
+      this.frameMesh = new THREE.Mesh(frameGeo, frameMat);
+      this.frameMesh.position.z = -0.05;
+
+      this.group = new THREE.Group();
+      this.group.add(this.frameMesh);
+      this.group.add(this.boardMesh);
+      this.el.setObject3D('mesh', this.group);
+      this.el.classList.add('clickable');
+
+      this.el.addEventListener('click', () => {
+        if (window.ABPApp && typeof window.ABPApp.openProblemModal === 'function') {
+          window.ABPApp.openProblemModal();
+        }
+      });
+
+      const defaultMetrics = window.ABP_DATA && window.ABP_DATA.computeLiveSystemMetrics
+        ? window.ABP_DATA.computeLiveSystemMetrics({}, [])
+        : { stageLevel: 'faulty', stageLabel: 'CRÍTICO', latencyMs: 8400, errorRatePct: 34, cpuPct: 98, sqlSecurity: 'Vulnerable', hasSql: false, hasPool: false, hasCache: false };
+      this.draw(defaultMetrics, {}, 0);
+    },
+    updateMetrics: function (metrics, appliedFixes, completedCount) {
+      if (this.canvas && metrics) {
+        this.draw(metrics, appliedFixes || {}, completedCount || 0);
+      }
+    },
+    draw: function (m, fixes, completedCount) {
+      const ctx = this.canvas.getContext('2d');
+      const w = this.canvas.width;
+      const h = this.canvas.height;
+
+      const levelColors = {
+        faulty: '#dc2626',
+        diagnosed: '#d97706',
+        partial: '#0891b2',
+        optimized: '#059669'
+      };
+      const accent = levelColors[m.stageLevel] || '#dc2626';
+
+      // Fondo principal limpio
+      ctx.fillStyle = '#f8fafc';
+      ctx.fillRect(0, 0, w, h);
+
+      // Barra superior institucional
+      ctx.fillStyle = '#0b3b60';
+      ctx.fillRect(0, 0, w, 88);
+
+      // Badge izquierda con ancho dinámico
+      ctx.font = 'bold 21px "Segoe UI", Arial, sans-serif';
+      const badgeTxt = 'PROBLEMA GENERAL';
+      const badgeW = Math.ceil(ctx.measureText(badgeTxt).width) + 34;
+      ctx.fillStyle = 'rgba(255,255,255,0.18)';
+      ctx.fillRect(28, 20, badgeW, 48);
+      ctx.fillStyle = '#bae6fd';
+      ctx.fillText(badgeTxt, 45, 52);
+
+      // Título
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 33px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('Sistema Académico de Matrículas FIE', 28 + badgeW + 24, 55);
+
+      // Insignia de estado en vivo (derecha superior)
+      ctx.fillStyle = accent;
+      ctx.fillRect(w - 310, 18, 282, 52);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 24px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(`ESTADO: ${m.stageLabel}`, w - 169, 52);
+      ctx.textAlign = 'left';
+
+      // Divisor vertical entre texto (izquierda) y estado visual (derecha)
+      const splitX = 760;
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(splitX, 110, 3, h - 165);
+
+      // ---- COLUMNA IZQUIERDA: QUÉ PASA ----
+      ctx.fillStyle = '#1d63b8';
+      ctx.font = 'bold 24px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('¿QUÉ ESTÁ FALLANDO?', 40, 134);
+
+      ctx.fillStyle = '#0f172a';
+      ctx.font = '24px "Segoe UI", Arial, sans-serif';
+      let y = wrapCanvasText(
+        ctx,
+        '640 estudiantes consultan cupos al mismo tiempo. La BD escanea 420 000 filas sin índice, el pool filtra conexiones y la consulta SQL está sin parametrizar.',
+        40, 174, splitX - 80, 33
+      );
+
+      ctx.fillStyle = '#1d63b8';
+      ctx.font = 'bold 22px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('SÍNTOMAS OBSERVABLES', 40, y + 20);
+
+      const bullets = [
+        '1. Lentitud extrema: 8 400 ms (meta ≤ 200 ms)',
+        '2. Caídas HTTP 503: 34 % de fallos (meta < 1 %)',
+        '3. CPU BD saturada (98 %) y SQL vulnerable'
+      ];
+      ctx.fillStyle = '#334155';
+      ctx.font = '22px "Segoe UI", Arial, sans-serif';
+      let by = y + 54;
+      bullets.forEach((b) => {
+        ctx.fillText(b, 44, by);
+        by += 33;
+      });
+
+      // ---- COLUMNA DERECHA: MEDIDORES EN VIVO ----
+      const rx = splitX + 36;
+      const rw = w - rx - 40;
+      ctx.fillStyle = '#0b3b60';
+      ctx.font = 'bold 24px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(`TELEMETRÍA EN VIVO (${completedCount}/5 ESTACIONES)`, rx, 134);
+
+      const drawBar = (label, valueText, ratio, barColor, yy) => {
+        ctx.fillStyle = '#1e293b';
+        ctx.font = 'bold 21px "Segoe UI", Arial, sans-serif';
+        ctx.fillText(label, rx, yy);
+        ctx.textAlign = 'right';
+        ctx.fillStyle = barColor;
+        ctx.fillText(valueText, rx + rw, yy);
+        ctx.textAlign = 'left';
+
+        ctx.fillStyle = '#e2e8f0';
+        ctx.fillRect(rx, yy + 9, rw, 16);
+        ctx.fillStyle = barColor;
+        ctx.fillRect(rx, yy + 9, Math.max(12, Math.round(rw * Math.max(0.02, Math.min(1, ratio)))), 16);
+      };
+
+      const latCol = m.latencyMs <= 200 ? '#059669' : (m.latencyMs <= 1000 ? '#0891b2' : (m.latencyMs <= 3500 ? '#d97706' : '#dc2626'));
+      const errCol = m.errorRatePct <= 1 ? '#059669' : (m.errorRatePct <= 5 ? '#0891b2' : (m.errorRatePct <= 20 ? '#d97706' : '#dc2626'));
+      const cpuCol = m.cpuPct <= 30 ? '#059669' : (m.cpuPct <= 45 ? '#0891b2' : (m.cpuPct <= 65 ? '#d97706' : '#dc2626'));
+
+      drawBar('Latencia promedio', `${m.latencyMs} ms`, m.latencyMs / 8400, latCol, 174);
+      drawBar('Errores HTTP 503', `${m.errorRatePct}%`, m.errorRatePct / 34, errCol, 232);
+      drawBar('CPU Base de Datos', `${m.cpuPct}%`, m.cpuPct / 100, cpuCol, 290);
+
+      // Checklist de 3 parches
+      ctx.fillStyle = '#0b3b60';
+      ctx.font = 'bold 21px "Segoe UI", Arial, sans-serif';
+      ctx.fillText(`SEGURIDAD SQL: ${m.sqlSecurity.toUpperCase()}`, rx, 356);
+
+      const patchDefs = [
+        { k: 'fix1', label: 'SQL + Índice' },
+        { k: 'fix2', label: 'Pool + finally' },
+        { k: 'fix3', label: 'Caché Redis' }
+      ];
+      const pw = Math.floor((rw - 24) / 3);
+      patchDefs.forEach((pd, i) => {
+        const applied = Boolean(fixes[pd.k]);
+        const px = rx + i * (pw + 12);
+        ctx.fillStyle = applied ? '#dcfce7' : '#fee2e2';
+        ctx.fillRect(px, 372, pw, 48);
+        ctx.strokeStyle = applied ? '#059669' : '#dc2626';
+        ctx.lineWidth = 3;
+        ctx.strokeRect(px, 372, pw, 48);
+        ctx.fillStyle = applied ? '#065f46' : '#991b1b';
+        ctx.font = 'bold 19px "Segoe UI", Arial, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.fillText(`${applied ? '✓' : '○'} ${pd.label}`, px + pw / 2, 403);
+        ctx.textAlign = 'left';
+      });
+
+      // Pie de ayuda
+      ctx.fillStyle = '#cbd5e1';
+      ctx.fillRect(36, h - 46, w - 72, 2);
+      ctx.fillStyle = '#475569';
+      ctx.font = '19px "Segoe UI", Arial, sans-serif';
+      ctx.fillText('Haz clic aquí o pulsa la tecla P para abrir el panel visual detallado "Ver Problema" · Teclas 1–5: Estaciones ABP', 40, h - 18);
+
+      this.texture.needsUpdate = true;
+    }
+  });
+
+  /* ------------------------------------------------------------------ */
   /* Componente architecture-hologram: visualización 3D interactiva      */
-  /* Reacciona en vivo a las fases ABP: faulty -> diagnosed -> optimized */
+  /* Muestra progreso real nodo por nodo sin tapar la pizarra trasera    */
   /* ------------------------------------------------------------------ */
   AFRAME.registerComponent('architecture-hologram', {
     schema: {
-      state: { type: 'string', default: 'faulty' }
+      state: { type: 'string', default: 'faulty' }, // faulty | diagnosed | partial | optimized
+      fixSql: { type: 'boolean', default: false },
+      fixPool: { type: 'boolean', default: false },
+      fixCache: { type: 'boolean', default: false },
+      latencyMs: { type: 'int', default: 8400 },
+      errorRatePct: { type: 'number', default: 34 },
+      cpuPct: { type: 'int', default: 98 }
     },
     init: function () {
       const group = new THREE.Group();
@@ -545,19 +752,20 @@
 
       this.ringInner = new THREE.Mesh(new THREE.TorusGeometry(0.86, 0.015, 8, 48), ringMat);
       this.ringInner.rotation.x = Math.PI / 2;
-      this.ringInner.position.y = 0.6;
+      this.ringInner.position.y = 0.56;
       group.add(this.ringInner);
 
-      // Nodos de la arquitectura web
+      // Nodos de la arquitectura web con etiquetas cortas encima
       const nodeDefs = [
-        { key: 'client', pos: [-1.1, 0.62, 0.2], geo: new THREE.BoxGeometry(0.32, 0.24, 0.22), color: '#38bdf8', label: 'Clientes (640)' },
-        { key: 'api', pos: [-0.35, 0.82, 0], geo: new THREE.OctahedronGeometry(0.24, 0), color: '#1d63b8', label: 'API Gateway' },
-        { key: 'app', pos: [0.35, 0.82, 0], geo: new THREE.BoxGeometry(0.34, 0.34, 0.34), color: '#0ea5e9', label: 'Pool API' },
-        { key: 'db', pos: [1.1, 0.56, 0.15], geo: new THREE.CylinderGeometry(0.22, 0.22, 0.42, 20), color: '#ef4444', label: 'BD SQL' },
-        { key: 'cache', pos: [0.35, 1.38, -0.35], geo: new THREE.DodecahedronGeometry(0.18, 0), color: '#64748b', label: 'Caché Redis' }
+        { key: 'client', pos: [-1.12, 0.58, 0.16], geo: new THREE.BoxGeometry(0.30, 0.22, 0.20), color: '#38bdf8', label: 'Clientes' },
+        { key: 'api', pos: [-0.38, 0.72, 0], geo: new THREE.OctahedronGeometry(0.22, 0), color: '#1d63b8', label: 'API' },
+        { key: 'app', pos: [0.36, 0.72, 0], geo: new THREE.BoxGeometry(0.30, 0.30, 0.30), color: '#0ea5e9', label: 'Pool' },
+        { key: 'db', pos: [1.10, 0.52, 0.14], geo: new THREE.CylinderGeometry(0.20, 0.20, 0.38, 20), color: '#ef4444', label: 'BD SQL' },
+        { key: 'cache', pos: [0.36, 1.24, -0.30], geo: new THREE.DodecahedronGeometry(0.16, 0), color: '#64748b', label: 'Redis' }
       ];
 
       this.nodes = {};
+      this.nodeLabels = [];
       nodeDefs.forEach((n) => {
         const mat = new THREE.MeshStandardMaterial({
           color: n.color,
@@ -572,6 +780,28 @@
         mesh.position.set(n.pos[0], n.pos[1], n.pos[2]);
         group.add(mesh);
         this.nodes[n.key] = mesh;
+
+        // Etiqueta compacta por nodo
+        const nc = document.createElement('canvas');
+        nc.width = 192;
+        nc.height = 56;
+        const nctx = nc.getContext('2d');
+        nctx.fillStyle = 'rgba(11, 25, 44, 0.86)';
+        nctx.fillRect(4, 4, 184, 48);
+        nctx.fillStyle = '#e2e8f0';
+        nctx.font = 'bold 26px "Segoe UI", Arial, sans-serif';
+        nctx.textAlign = 'center';
+        nctx.textBaseline = 'middle';
+        nctx.fillText(n.label, 96, 29);
+        const ntex = new THREE.CanvasTexture(nc);
+        ntex.colorSpace = THREE.SRGBColorSpace;
+        const nl = new THREE.Mesh(
+          new THREE.PlaneGeometry(0.52, 0.15),
+          new THREE.MeshBasicMaterial({ map: ntex, transparent: true, side: THREE.DoubleSide })
+        );
+        nl.position.set(n.pos[0], n.pos[1] + 0.30, n.pos[2]);
+        group.add(nl);
+        this.nodeLabels.push(nl);
       });
 
       // Enlaces entre nodos
@@ -581,18 +811,18 @@
         ['app', 'db'],
         ['app', 'cache']
       ];
-      this.linkMat = new THREE.LineBasicMaterial({ color: '#f87171', transparent: true, opacity: 0.85 });
-      this.linkPairs.forEach((pair) => {
+      this.linkMats = this.linkPairs.map(() => new THREE.LineBasicMaterial({ color: '#f87171', transparent: true, opacity: 0.85 }));
+      this.linkPairs.forEach((pair, idx) => {
         const p1 = this.nodes[pair[0]].position;
         const p2 = this.nodes[pair[1]].position;
         const geo = new THREE.BufferGeometry().setFromPoints([p1.clone(), p2.clone()]);
-        const line = new THREE.Line(geo, this.linkMat);
+        const line = new THREE.Line(geo, this.linkMats[idx]);
         group.add(line);
       });
 
       // Paquetes de datos animados a lo largo de los enlaces
       this.packets = [];
-      const pGeo = new THREE.SphereGeometry(0.055, 10, 10);
+      const pGeo = new THREE.SphereGeometry(0.052, 10, 10);
       for (let i = 0; i < 12; i++) {
         const pairIdx = i % this.linkPairs.length;
         const pMat = new THREE.MeshBasicMaterial({ color: '#fecaca' });
@@ -605,98 +835,94 @@
         });
       }
 
-      // Etiqueta holográfica flotante superior
+      // Placa de estado reubicada al FRENTE del podio (nunca bloquea la pizarra trasera)
       this.labelCanvas = document.createElement('canvas');
       this.labelCanvas.width = 768;
-      this.labelCanvas.height = 160;
+      this.labelCanvas.height = 148;
       this.labelTex = new THREE.CanvasTexture(this.labelCanvas);
       this.labelTex.colorSpace = THREE.SRGBColorSpace;
       const labelPlane = new THREE.Mesh(
-        new THREE.PlaneGeometry(2.15, 0.44),
+        new THREE.PlaneGeometry(2.05, 0.40),
         new THREE.MeshBasicMaterial({ map: this.labelTex, transparent: true, side: THREE.DoubleSide })
       );
-      labelPlane.position.set(0, 1.72, 0);
+      labelPlane.position.set(0, 0.14, 1.56);
+      labelPlane.rotation.x = -0.35;
       this.labelPlane = labelPlane;
       group.add(labelPlane);
 
       this.el.setObject3D('mesh', group);
-      this.applyState(this.data.state);
+      this.applyState();
     },
-    update: function (oldData) {
-      if (oldData.state !== this.data.state) {
-        this.applyState(this.data.state);
+    update: function () {
+      if (this.nodes) {
+        this.applyState();
       }
     },
-    applyState: function (state) {
-      const palette = {
-        faulty: {
-          ring: '#ef4444',
-          db: '#ef4444',
-          app: '#f97316',
-          api: '#dc2626',
-          cacheOp: 0.2,
-          cacheCol: '#64748b',
-          packet: '#fecaca',
-          title: 'ARQUITECTURA EN ESTADO CRÍTICO',
-          sub: 'Latencia 8 400 ms · Pool saturado · Error 34%'
-        },
-        diagnosed: {
-          ring: '#f59e0b',
-          db: '#f59e0b',
-          app: '#d97706',
-          api: '#eab308',
-          cacheOp: 0.55,
-          cacheCol: '#f59e0b',
-          packet: '#fef08a',
-          title: 'CAUSAS RAÍZ IDENTIFICADAS',
-          sub: 'Índice ausente · Fuga pool · Sin caché'
-        },
-        optimized: {
-          ring: '#10b981',
-          db: '#059669',
-          app: '#10b981',
-          api: '#06b6d4',
-          cacheOp: 1.0,
-          cacheCol: '#10b981',
-          packet: '#6ee7b7',
-          title: 'ARQUITECTURA OPTIMIZADA (OK)',
-          sub: 'Latencia 145 ms · CPU 24% · Error 0.2%'
-        }
+    applyState: function () {
+      const d = this.data;
+      const st = d.state || 'faulty';
+
+      const ringColor = st === 'optimized'
+        ? '#10b981'
+        : (st === 'partial' ? '#06b6d4' : (st === 'diagnosed' ? '#f59e0b' : '#ef4444'));
+      const titleMap = {
+        faulty: 'ARQUITECTURA CRÍTICA',
+        diagnosed: 'CAUSAS IDENTIFICADAS',
+        partial: 'REPARACIÓN EN PROGRESO',
+        optimized: 'ARQUITECTURA ÓPTIMA (OK)'
       };
+      const subText = `Lat: ${d.latencyMs} ms · Error: ${d.errorRatePct}% · CPU: ${d.cpuPct}%`;
+      const accentLight = st === 'optimized'
+        ? '#6ee7b7'
+        : (st === 'partial' ? '#a5f3fc' : (st === 'diagnosed' ? '#fef08a' : '#fecaca'));
 
-      const cfg = palette[state] || palette.faulty;
-      this.speed = state === 'optimized' ? 0.85 : (state === 'diagnosed' ? 0.45 : 0.22);
+      this.speed = st === 'optimized' ? 0.9 : (st === 'partial' ? 0.62 : (st === 'diagnosed' ? 0.42 : 0.22));
+      this.ringMat.color.set(ringColor);
 
-      this.ringMat.color.set(cfg.ring);
-      this.linkMat.color.set(cfg.ring);
+      // Estado individual de cada nodo según los parches aplicados
+      const dbColor = d.fixSql ? '#10b981' : (st === 'diagnosed' || st === 'partial' ? '#f59e0b' : '#ef4444');
+      const poolColor = d.fixPool ? '#10b981' : (st === 'diagnosed' || st === 'partial' ? '#f59e0b' : '#f97316');
+      const apiColor = (d.fixSql && d.fixPool) ? '#06b6d4' : ((d.fixSql || d.fixPool || st === 'diagnosed') ? '#eab308' : '#dc2626');
+      const cacheColor = d.fixCache ? '#10b981' : (st === 'diagnosed' || st === 'partial' ? '#f59e0b' : '#64748b');
+      const cacheOpacity = d.fixCache ? 1.0 : (st === 'diagnosed' || st === 'partial' ? 0.55 : 0.22);
 
-      this.nodes.db.material.color.set(cfg.db);
-      this.nodes.db.material.emissive.set(cfg.db);
-      this.nodes.app.material.color.set(cfg.app);
-      this.nodes.app.material.emissive.set(cfg.app);
-      this.nodes.api.material.color.set(cfg.api);
-      this.nodes.api.material.emissive.set(cfg.api);
-      this.nodes.cache.material.color.set(cfg.cacheCol);
-      this.nodes.cache.material.emissive.set(cfg.cacheCol);
-      this.nodes.cache.material.opacity = cfg.cacheOp;
+      this.nodes.db.material.color.set(dbColor);
+      this.nodes.db.material.emissive.set(dbColor);
+      this.nodes.app.material.color.set(poolColor);
+      this.nodes.app.material.emissive.set(poolColor);
+      this.nodes.api.material.color.set(apiColor);
+      this.nodes.api.material.emissive.set(apiColor);
+      this.nodes.cache.material.color.set(cacheColor);
+      this.nodes.cache.material.emissive.set(cacheColor);
+      this.nodes.cache.material.opacity = cacheOpacity;
 
-      this.packets.forEach((p) => p.mesh.material.color.set(cfg.packet));
+      this.linkMats[0].color.set(apiColor);
+      this.linkMats[1].color.set(poolColor);
+      this.linkMats[2].color.set(dbColor);
+      this.linkMats[3].color.set(d.fixCache ? '#10b981' : '#64748b');
 
-      // Redibujar etiqueta superior
+      this.packets.forEach((p) => {
+        if (p.pairIdx === 2) p.mesh.material.color.set(d.fixSql ? '#6ee7b7' : '#fecaca');
+        else if (p.pairIdx === 1) p.mesh.material.color.set(d.fixPool ? '#6ee7b7' : '#fed7aa');
+        else if (p.pairIdx === 3) p.mesh.material.color.set('#6ee7b7');
+        else p.mesh.material.color.set(accentLight);
+      });
+
+      // Redibujar placa frontal del podio
       const ctx = this.labelCanvas.getContext('2d');
-      ctx.clearRect(0, 0, 768, 160);
-      ctx.fillStyle = 'rgba(11, 25, 44, 0.88)';
-      ctx.fillRect(10, 10, 748, 140);
-      ctx.strokeStyle = cfg.ring;
+      ctx.clearRect(0, 0, 768, 148);
+      ctx.fillStyle = 'rgba(11, 25, 44, 0.94)';
+      ctx.fillRect(8, 8, 752, 132);
+      ctx.strokeStyle = ringColor;
       ctx.lineWidth = 6;
-      ctx.strokeRect(10, 10, 748, 140);
-      ctx.fillStyle = cfg.packet;
+      ctx.strokeRect(8, 8, 752, 132);
+      ctx.fillStyle = accentLight;
       ctx.font = 'bold 34px "Segoe UI", Arial, sans-serif';
       ctx.textAlign = 'center';
-      ctx.fillText(cfg.title, 384, 68);
+      ctx.fillText(titleMap[st] || titleMap.faulty, 384, 62);
       ctx.fillStyle = '#e2e8f0';
       ctx.font = '26px "Segoe UI", Arial, sans-serif';
-      ctx.fillText(cfg.sub, 384, 116);
+      ctx.fillText(subText, 384, 108);
       this.labelTex.needsUpdate = true;
     },
     tick: function (t, dt) {
@@ -709,10 +935,11 @@
       this.nodes.cache.rotation.x += delta * 0.6;
       this.nodes.cache.rotation.y += delta * 0.7;
 
-      const pulse = 1 + Math.sin(this.time * (this.data.state === 'faulty' ? 6 : 2.5)) * 0.06;
+      const pulseAmp = this.data.fixSql ? 0.025 : 0.065;
+      const pulse = 1 + Math.sin(this.time * (this.data.fixSql ? 2.5 : 6)) * pulseAmp;
       this.nodes.db.scale.set(pulse, pulse, pulse);
 
-      const cacheVisible = this.data.state === 'optimized';
+      const cacheVisible = Boolean(this.data.fixCache);
       this.packets.forEach((p) => {
         if (p.pairIdx === 3 && !cacheVisible) {
           p.mesh.visible = false;
@@ -725,12 +952,15 @@
         p.mesh.position.lerpVectors(a, b, p.t);
       });
 
-      // Mantener etiqueta mirando hacia la cámara
+      // Mantener etiquetas de nodos orientadas hacia la cámara
       const cam = this.el.sceneEl && this.el.sceneEl.camera;
-      if (cam && this.labelPlane) {
+      if (cam && this.nodeLabels) {
         const camPos = new THREE.Vector3();
         cam.getWorldPosition(camPos);
-        this.labelPlane.lookAt(camPos.x, this.labelPlane.getWorldPosition(new THREE.Vector3()).y, camPos.z);
+        this.nodeLabels.forEach((nl) => {
+          const lp = nl.getWorldPosition(new THREE.Vector3());
+          nl.lookAt(camPos.x, lp.y, camPos.z);
+        });
       }
     }
   });
@@ -937,6 +1167,21 @@
         this.cameraEl.object3D.rotation.set(pitch, yaw, 0, 'YXZ');
       }
     },
+    getPose: function () {
+      const p = this.el.object3D.position;
+      let rotY = 0;
+      if (this.cameraEl) {
+        const lc = this.cameraEl.components['look-controls'];
+        if (lc && lc.yawObject) rotY = lc.yawObject.rotation.y;
+        else rotY = this.cameraEl.object3D.rotation.y;
+      }
+      return {
+        x: Number(p.x.toFixed(3)),
+        y: Number(p.y.toFixed(3)),
+        z: Number(p.z.toFixed(3)),
+        rotY: Number(rotY.toFixed(3))
+      };
+    },
     tick: function (t, dt) {
       const delta = Math.min(dt / 1000, 0.05);
       const pos = this.el.object3D.position;
@@ -969,6 +1214,313 @@
         const moveZ = (-cos * forward - sin * strafe) * this.data.speed * delta;
         pos.x = Math.max(-7.9, Math.min(7.9, pos.x + moveX));
         pos.z = Math.max(-6.0, Math.min(6.2, pos.z + moveZ));
+      }
+    }
+  });
+
+  /* ------------------------------------------------------------------ */
+  /* Componente remote-avatar: avatares 3D ligeros y personalizables     */
+  /* ------------------------------------------------------------------ */
+  AFRAME.registerComponent('remote-avatar', {
+    schema: {
+      name: { type: 'string', default: 'Estudiante' },
+      shirt: { type: 'string', default: '#1d63b8' },
+      skin: { type: 'string', default: '#f1c27d' },
+      accessory: { type: 'string', default: 'none' } // none | glasses | vr | headphones | cap
+    },
+    init: function () {
+      const group = new THREE.Group();
+      this.group = group;
+      this.targetPos = null;
+      this.targetRotY = 0;
+      this.walkPhase = 0;
+      this.isMoving = false;
+      this.idleSeed = Math.random() * Math.PI * 2;
+
+      // Sombra/anillo base en piso para lectura espacial clara
+      const shadowMat = new THREE.MeshBasicMaterial({
+        color: '#0f172a',
+        transparent: true,
+        opacity: 0.28,
+        side: THREE.DoubleSide
+      });
+      const shadow = new THREE.Mesh(new THREE.CircleGeometry(0.38, 24), shadowMat);
+      shadow.rotation.x = -Math.PI / 2;
+      shadow.position.y = 0.015;
+      group.add(shadow);
+
+      this.baseRingMat = new THREE.MeshBasicMaterial({
+        color: this.data.shirt,
+        transparent: true,
+        opacity: 0.72,
+        side: THREE.DoubleSide
+      });
+      const baseRing = new THREE.Mesh(new THREE.RingGeometry(0.38, 0.44, 24), this.baseRingMat);
+      baseRing.rotation.x = -Math.PI / 2;
+      baseRing.position.y = 0.02;
+      group.add(baseRing);
+
+      // Materiales reutilizables
+      this.pantsMat = new THREE.MeshStandardMaterial({ color: '#1e293b', roughness: 0.75 });
+      this.shoeMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.5 });
+      this.shirtMat = new THREE.MeshStandardMaterial({ color: this.data.shirt, roughness: 0.48, metalness: 0.08 });
+      this.skinMat = new THREE.MeshStandardMaterial({ color: this.data.skin, roughness: 0.55 });
+      this.darkMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.35, metalness: 0.4 });
+      this.hairMat = new THREE.MeshStandardMaterial({ color: '#2b1e16', roughness: 0.8 });
+
+      // Piernas con pivote en cadera
+      this.leftLeg = new THREE.Group();
+      this.leftLeg.position.set(-0.11, 0.72, 0);
+      const lLegMesh = new THREE.Mesh(new THREE.BoxGeometry(0.15, 0.66, 0.16), this.pantsMat);
+      lLegMesh.position.y = -0.33;
+      this.leftLeg.add(lLegMesh);
+      const lShoe = new THREE.Mesh(new THREE.BoxGeometry(0.16, 0.08, 0.24), this.shoeMat);
+      lShoe.position.set(0, -0.68, -0.04);
+      this.leftLeg.add(lShoe);
+      group.add(this.leftLeg);
+
+      this.rightLeg = this.leftLeg.clone();
+      this.rightLeg.position.x = 0.11;
+      group.add(this.rightLeg);
+
+      // Cuerpo superior (permite respiración sutil)
+      this.bodyPivot = new THREE.Group();
+      this.bodyPivot.position.set(0, 0.72, 0);
+      group.add(this.bodyPivot);
+
+      // Torso / chaqueta
+      const torso = new THREE.Mesh(new THREE.BoxGeometry(0.46, 0.56, 0.26), this.shirtMat);
+      torso.position.y = 0.28;
+      this.bodyPivot.add(torso);
+
+      // Insignia frontal blanca (indica hacia dónde mira el avatar: -Z)
+      const badge = new THREE.Mesh(
+        new THREE.BoxGeometry(0.12, 0.06, 0.02),
+        new THREE.MeshBasicMaterial({ color: '#e2e8f0' })
+      );
+      badge.position.set(0.11, 0.38, -0.135);
+      this.bodyPivot.add(badge);
+
+      // Brazos con pivote en hombros
+      this.leftArm = new THREE.Group();
+      this.leftArm.position.set(-0.30, 0.50, 0);
+      const lArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.44, 0.12), this.shirtMat);
+      lArmMesh.position.y = -0.22;
+      this.leftArm.add(lArmMesh);
+      const lHand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), this.skinMat);
+      lHand.position.y = -0.47;
+      this.leftArm.add(lHand);
+      this.bodyPivot.add(this.leftArm);
+
+      this.rightArm = new THREE.Group();
+      this.rightArm.position.set(0.30, 0.50, 0);
+      const rArmMesh = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.44, 0.12), this.shirtMat);
+      rArmMesh.position.y = -0.22;
+      this.rightArm.add(rArmMesh);
+      const rHand = new THREE.Mesh(new THREE.SphereGeometry(0.065, 10, 10), this.skinMat);
+      rHand.position.y = -0.47;
+      this.rightArm.add(rHand);
+      this.bodyPivot.add(this.rightArm);
+
+      // Cuello y cabeza
+      const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.085, 0.1, 12), this.skinMat);
+      neck.position.y = 0.60;
+      this.bodyPivot.add(neck);
+
+      this.headGroup = new THREE.Group();
+      this.headGroup.position.set(0, 0.80, 0);
+      const head = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.34, 0.34), this.skinMat);
+      this.headGroup.add(head);
+
+      // Cabello base
+      const hairTop = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.1, 0.36), this.hairMat);
+      hairTop.position.y = 0.15;
+      this.headGroup.add(hairTop);
+      const hairBack = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.22, 0.08), this.hairMat);
+      hairBack.position.set(0, 0.04, 0.15);
+      this.headGroup.add(hairBack);
+
+      // Ojos mirando hacia -Z
+      const eyeGeo = new THREE.BoxGeometry(0.055, 0.055, 0.02);
+      const eyeMat = new THREE.MeshBasicMaterial({ color: '#0f172a' });
+      const leftEye = new THREE.Mesh(eyeGeo, eyeMat);
+      leftEye.position.set(-0.075, 0.01, -0.175);
+      this.headGroup.add(leftEye);
+      const rightEye = leftEye.clone();
+      rightEye.position.x = 0.075;
+      this.headGroup.add(rightEye);
+
+      // Boca sutil
+      const mouth = new THREE.Mesh(
+        new THREE.BoxGeometry(0.11, 0.022, 0.018),
+        new THREE.MeshBasicMaterial({ color: '#7c2d12' })
+      );
+      mouth.position.set(0, -0.09, -0.174);
+      this.headGroup.add(mouth);
+
+      // Contenedor para el accesorio personalizable
+      this.accessoryGroup = new THREE.Group();
+      this.headGroup.add(this.accessoryGroup);
+      this.bodyPivot.add(this.headGroup);
+
+      // Etiqueta flotante con el nombre del compañero
+      this.nameCanvas = document.createElement('canvas');
+      this.nameCanvas.width = 512;
+      this.nameCanvas.height = 112;
+      this.nameTex = new THREE.CanvasTexture(this.nameCanvas);
+      this.nameTex.colorSpace = THREE.SRGBColorSpace;
+      this.namePlane = new THREE.Mesh(
+        new THREE.PlaneGeometry(1.18, 0.26),
+        new THREE.MeshBasicMaterial({ map: this.nameTex, transparent: true, side: THREE.DoubleSide })
+      );
+      this.namePlane.position.y = 2.02;
+      group.add(this.namePlane);
+
+      this.el.setObject3D('mesh', group);
+      this.applyAppearance();
+    },
+    update: function () {
+      if (this.shirtMat) {
+        this.applyAppearance();
+      }
+    },
+    applyAppearance: function () {
+      this.shirtMat.color.set(this.data.shirt);
+      this.baseRingMat.color.set(this.data.shirt);
+      this.skinMat.color.set(this.data.skin);
+
+      // Reconstruir accesorio
+      while (this.accessoryGroup.children.length > 0) {
+        this.accessoryGroup.remove(this.accessoryGroup.children[0]);
+      }
+      const acc = this.data.accessory;
+      if (acc === 'glasses') {
+        const frameMat = new THREE.MeshStandardMaterial({ color: '#0f172a', roughness: 0.3, metalness: 0.6 });
+        const lensMat = new THREE.MeshBasicMaterial({ color: '#7dd3fc', transparent: true, opacity: 0.45 });
+        const lFrame = new THREE.Mesh(new THREE.BoxGeometry(0.12, 0.085, 0.025), frameMat);
+        lFrame.position.set(-0.078, 0.012, -0.185);
+        this.accessoryGroup.add(lFrame);
+        const rFrame = lFrame.clone();
+        rFrame.position.x = 0.078;
+        this.accessoryGroup.add(rFrame);
+        const lLens = new THREE.Mesh(new THREE.PlaneGeometry(0.095, 0.06), lensMat);
+        lLens.position.set(-0.078, 0.012, -0.2);
+        this.accessoryGroup.add(lLens);
+        const rLens = lLens.clone();
+        rLens.position.x = 0.078;
+        this.accessoryGroup.add(rLens);
+        const bridge = new THREE.Mesh(new THREE.BoxGeometry(0.05, 0.018, 0.022), frameMat);
+        bridge.position.set(0, 0.02, -0.186);
+        this.accessoryGroup.add(bridge);
+      } else if (acc === 'vr') {
+        const visorMat = new THREE.MeshStandardMaterial({
+          color: '#0f172a',
+          emissive: '#06b6d4',
+          emissiveIntensity: 0.55,
+          roughness: 0.15,
+          metalness: 0.7
+        });
+        const visor = new THREE.Mesh(new THREE.BoxGeometry(0.36, 0.14, 0.11), visorMat);
+        visor.position.set(0, 0.02, -0.19);
+        this.accessoryGroup.add(visor);
+        const strap = new THREE.Mesh(new THREE.BoxGeometry(0.38, 0.05, 0.38), this.darkMat);
+        strap.position.set(0, 0.03, 0);
+        this.accessoryGroup.add(strap);
+      } else if (acc === 'headphones') {
+        const band = new THREE.Mesh(new THREE.TorusGeometry(0.20, 0.022, 8, 24, Math.PI), this.darkMat);
+        band.position.set(0, 0.04, 0);
+        this.accessoryGroup.add(band);
+        const cupGeo = new THREE.CylinderGeometry(0.075, 0.075, 0.05, 16);
+        const cupMat = new THREE.MeshStandardMaterial({ color: this.data.shirt, roughness: 0.35, metalness: 0.3 });
+        const lCup = new THREE.Mesh(cupGeo, cupMat);
+        lCup.rotation.z = Math.PI / 2;
+        lCup.position.set(-0.20, 0.01, 0);
+        this.accessoryGroup.add(lCup);
+        const rCup = lCup.clone();
+        rCup.position.x = 0.20;
+        this.accessoryGroup.add(rCup);
+      } else if (acc === 'cap') {
+        const capMat = new THREE.MeshStandardMaterial({ color: this.data.shirt, roughness: 0.65 });
+        const crown = new THREE.Mesh(new THREE.BoxGeometry(0.37, 0.11, 0.37), capMat);
+        crown.position.set(0, 0.175, 0);
+        this.accessoryGroup.add(crown);
+        const brim = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.025, 0.20), capMat);
+        brim.position.set(0, 0.13, -0.25);
+        this.accessoryGroup.add(brim);
+      }
+
+      // Redibujar placa con el nombre
+      const ctx = this.nameCanvas.getContext('2d');
+      ctx.clearRect(0, 0, 512, 112);
+      ctx.fillStyle = 'rgba(11, 25, 44, 0.9)';
+      ctx.fillRect(14, 16, 484, 80);
+      ctx.fillStyle = this.data.shirt;
+      ctx.fillRect(14, 16, 20, 80);
+      ctx.strokeStyle = this.data.shirt;
+      ctx.lineWidth = 4;
+      ctx.strokeRect(14, 16, 484, 80);
+      ctx.fillStyle = '#ffffff';
+      ctx.font = 'bold 38px "Segoe UI", Arial, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      const label = String(this.data.name || 'Estudiante').slice(0, 22);
+      ctx.fillText(label, 266, 57);
+      this.nameTex.needsUpdate = true;
+    },
+    setTargetPose: function (x, y, z, rotY, instant) {
+      if (instant) {
+        this.el.object3D.position.set(x, y || 0, z);
+        this.el.object3D.rotation.y = rotY || 0;
+        this.targetPos = null;
+        this.targetRotY = rotY || 0;
+        return;
+      }
+      this.targetPos = new THREE.Vector3(x, y || 0, z);
+      this.targetRotY = rotY || 0;
+    },
+    tick: function (t, dt) {
+      const delta = Math.min(dt / 1000, 0.05);
+      const pos = this.el.object3D.position;
+
+      let speed = 0;
+      if (this.targetPos) {
+        const dist = pos.distanceTo(this.targetPos);
+        speed = dist / Math.max(delta, 0.016);
+        pos.lerp(this.targetPos, Math.min(1, delta * 9));
+        // Interpolación angular más corta
+        let diff = this.targetRotY - this.el.object3D.rotation.y;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        this.el.object3D.rotation.y += diff * Math.min(1, delta * 9);
+        if (dist < 0.02) {
+          pos.copy(this.targetPos);
+          this.targetPos = null;
+        }
+      }
+
+      if (speed > 0.15) {
+        this.walkPhase += delta * 10;
+        const swing = Math.sin(this.walkPhase) * 0.45;
+        this.leftLeg.rotation.x = swing;
+        this.rightLeg.rotation.x = -swing;
+        this.leftArm.rotation.x = -swing * 0.8;
+        this.rightArm.rotation.x = swing * 0.8;
+        this.bodyPivot.position.y = 0.72 + Math.abs(Math.cos(this.walkPhase)) * 0.03;
+      } else {
+        this.leftLeg.rotation.x *= 0.85;
+        this.rightLeg.rotation.x *= 0.85;
+        this.leftArm.rotation.x *= 0.85;
+        this.rightArm.rotation.x *= 0.85;
+        this.bodyPivot.position.y = 0.72 + Math.sin(t / 700 + this.idleSeed) * 0.015;
+      }
+
+      // Mantener etiqueta mirando hacia la cámara local
+      const cam = this.el.sceneEl && this.el.sceneEl.camera;
+      if (cam && this.namePlane) {
+        const camPos = new THREE.Vector3();
+        cam.getWorldPosition(camPos);
+        const namePos = this.namePlane.getWorldPosition(new THREE.Vector3());
+        this.namePlane.lookAt(camPos.x, namePos.y, camPos.z);
       }
     }
   });

@@ -9,6 +9,7 @@
     <script src="vendor/aframe.min.js"></script>
     <script src="js/abp-data.js"></script>
     <script src="js/three-components.js"></script>
+    <script src="js/multiplayer.js"></script>
   </head>
   <body>
     <!-- Escena 3D principal (WebGL / WebXR) -->
@@ -34,10 +35,14 @@
       <!-- Holograma central interactivo de la arquitectura web -->
       <a-entity id="arch-hologram" position="0 0.35 -0.4" architecture-hologram="state: faulty"></a-entity>
 
-      <!-- Pizarra principal frontal (Estación 1) -->
+      <!-- Avatares 3D remotos en modo Multiusuario LAN (máx. 4 por aula) -->
+      <a-entity id="remote-avatars"></a-entity>
+
+      <!-- Pizarra principal frontal: Centro de Mando Panorámico del Problema General -->
       <a-entity
-        position="0 2.95 -6.86"
-        canvas-board="width: 6.4; height: 2.3; badge: TEMA 7 · ABP; title: Incidente: Sistema de Matrículas FIE; subtitle: 640 estudiantes concurrentes · Latencia 8 400 ms · Error HTTP 503 (34%); body: Objetivo: recorrer las 5 estaciones ABP para delimitar el problema, diagnosticar causas raíz con logs, revisar fundamentos, corregir la arquitectura y validar la mejora.|Pulsa 1–5 para ir a cada estación o haz clic en los pedestales luminosos.; accent: #0b3b60; theme: light"
+        id="problem-master-board"
+        position="0 2.98 -6.86"
+        problem-master-board="width: 7.4; height: 2.55"
       ></a-entity>
 
       <!-- Pizarra lateral izquierda (Estación 2: Diagnóstico) -->
@@ -101,12 +106,53 @@
       </div>
 
       <div class="hud-actions">
+        <button id="btn-problem" type="button" class="btn-problem" title="Ver el problema general en texto y diagrama vivo (Tecla P)">Ver Problema</button>
+        <button id="room-pill" type="button" class="room-pill hidden" title="Ver integrantes, chat y contribuciones del aula">Aula 1 · 1/4</button>
         <span id="holo-pill" class="holo-pill">Sistema: CRÍTICO (8 400 ms)</span>
+        <button id="btn-avatar" type="button" class="btn-icon" title="Personalizar nombre y avatar">Mi Avatar</button>
         <button id="btn-telemetry" type="button" class="btn-icon" title="Mostrar telemetría en vivo">Métricas</button>
         <button id="btn-vr" type="button" class="btn-icon" title="Entrar en modo inmersivo WebXR">VR</button>
         <button id="btn-reset" type="button" class="btn-icon" title="Reiniciar recorrido">Reiniciar</button>
       </div>
     </header>
+
+    <!-- Banner de co-validación cuando un compañero propone una solución -->
+    <div id="proposal-banner" class="proposal-banner hidden" role="status" aria-live="polite">
+      <span id="proposal-banner-text">Propuesta pendiente de revisión</span>
+      <button id="btn-proposal-review" type="button" class="btn btn-sm btn-success">Revisar y confirmar</button>
+    </div>
+
+    <!-- Panel lateral de equipo y contribuciones (Multiusuario LAN) -->
+    <aside id="team-panel" class="team-panel hidden" aria-label="Equipo y contribuciones del aula">
+      <div class="team-panel-head">
+        <div>
+          <h4 id="team-room-title">Aula 1</h4>
+          <span id="team-room-cap">1/4 usuarios conectados</span>
+        </div>
+        <button id="btn-team-close" type="button" class="team-close" aria-label="Cerrar panel">&times;</button>
+      </div>
+      <div id="team-lan-box" class="team-lan-box hidden">
+        <span class="team-lan-label">Enlace LAN para compañeros:</span>
+        <div class="team-lan-row">
+          <code id="team-lan-url">—</code>
+          <button id="btn-copy-lan" type="button" class="btn btn-sm btn-secondary">Copiar</button>
+        </div>
+      </div>
+      <div id="team-member-list" class="team-member-list"></div>
+      <div class="team-chat-box">
+        <div class="team-chat-title">Chat rápido del aula</div>
+        <div id="team-chat-log" class="team-chat-log"></div>
+        <div class="team-quick-row">
+          <button type="button" class="quick-chip" data-quick-msg="Revisen E1 por favor">Revisen E1</button>
+          <button type="button" class="quick-chip" data-quick-msg="Yo aplico SQL">Yo SQL</button>
+          <button type="button" class="quick-chip" data-quick-msg="Falta Redis">Falta Redis</button>
+        </div>
+        <form id="team-chat-form" class="team-chat-form">
+          <input id="team-chat-input" type="text" maxlength="180" placeholder="Mensaje al equipo..." />
+          <button type="submit" class="btn btn-sm btn-primary">Enviar</button>
+        </form>
+      </div>
+    </aside>
 
     <!-- Panel de telemetría en vivo -->
     <aside id="telemetry-panel" class="telemetry-panel hidden" aria-label="Telemetría WebGL">
@@ -149,36 +195,138 @@
       </div>
     </div>
 
-    <!-- Pantalla inicial de bienvenida -->
+    <!-- Modal panorámico "Ver Problema General" (texto + diagrama vivo + métricas) -->
+    <div id="problem-modal-backdrop" class="modal-backdrop modal-center hidden" role="dialog" aria-modal="true" aria-labelledby="problem-modal-title">
+      <div class="modal-card problem-modal-card">
+        <div class="modal-header">
+          <div>
+            <small>Centro de Mando · Estado en vivo del caso ABP</small>
+            <h2 id="problem-modal-title">Problema General: Sistema de Matrículas FIE</h2>
+          </div>
+          <button id="problem-modal-close" type="button" class="modal-close" aria-label="Cerrar panel">&times;</button>
+        </div>
+        <div id="problem-modal-body" class="modal-body"></div>
+        <div class="modal-footer">
+          <span style="font-size:12px;color:#64748b;">Pulsa <strong>P</strong> o clic en la pizarra frontal para abrir/cerrar este panel.</span>
+          <button id="btn-problem-close-alt" type="button" class="btn btn-primary">Volver al Aula 3D</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Modal rápido para editar nombre y avatar dentro del aula -->
+    <div id="avatar-modal-backdrop" class="modal-backdrop modal-center hidden" role="dialog" aria-modal="true" aria-labelledby="avatar-modal-title">
+      <div class="modal-card avatar-modal-card">
+        <div class="modal-header">
+          <div>
+            <small>Personalización en tiempo real</small>
+            <h2 id="avatar-modal-title">Mi Avatar y Nombre</h2>
+          </div>
+          <button id="avatar-modal-close" type="button" class="modal-close" aria-label="Cerrar panel">&times;</button>
+        </div>
+        <div class="modal-body">
+          <div class="avatar-customizer">
+            <canvas id="modal-avatar-preview" class="avatar-preview-canvas" width="150" height="190"></canvas>
+            <div class="avatar-fields">
+              <label class="field-label" for="modal-player-name">Nombre visible</label>
+              <input id="modal-player-name" class="field-input" type="text" maxlength="24" placeholder="Ej. Gael Rivera" />
+              <div class="field-label">Color de chaqueta</div>
+              <div id="modal-shirt-swatches" class="swatch-row"></div>
+              <div class="field-label">Tono de piel</div>
+              <div id="modal-skin-swatches" class="swatch-row"></div>
+              <div class="field-label">Accesorio</div>
+              <div id="modal-accessory-pills" class="acc-row"></div>
+            </div>
+          </div>
+        </div>
+        <div class="modal-footer">
+          <button id="btn-avatar-cancel" type="button" class="btn btn-secondary">Cancelar</button>
+          <button id="btn-avatar-save" type="button" class="btn btn-primary">Guardar cambios</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pantalla inicial de bienvenida con selector de modo, avatar y aulas -->
     <div id="welcome-overlay" class="welcome-overlay">
-      <div class="welcome-card">
+      <div class="welcome-card welcome-card-wide">
         <span class="welcome-badge">ESPOCH · EVA · Tema 7 · Grupo Programadores</span>
         <h1>Aula Virtual 3D para Aprendizaje Basado en Problemas</h1>
         <p class="welcome-subtitle">
-          Resuelve en primera persona el incidente crítico de rendimiento y seguridad del
-          <strong>Sistema Académico de Matrículas FIE</strong> recorriendo cinco estaciones interactivas
-          en WebGL / WebXR construidas con <strong>Three.js + A-Frame</strong>.
+          Resuelve el incidente crítico del <strong>Sistema Académico de Matrículas FIE</strong> en solitario
+          o colaborando en red LAN con tu equipo (<strong>máximo 4 usuarios por aula</strong>).
         </p>
 
-        <div class="welcome-grid">
-          <div class="welcome-stat">
-            <strong>5 Estaciones ABP</strong>
-            <span>Problema, diagnóstico, consulta, solución y validación</span>
-          </div>
-          <div class="welcome-stat">
-            <strong>Holograma 3D vivo</strong>
-            <span>Cambia de crítico a óptimo según tus decisiones</span>
-          </div>
-          <div class="welcome-stat">
-            <strong>100% Offline</strong>
-            <span>Ejecución local en navegador sin internet</span>
-          </div>
+        <!-- Selector de modo -->
+        <div class="mode-selector" role="tablist" aria-label="Modo de experiencia">
+          <button id="mode-btn-single" type="button" class="mode-btn active" role="tab" aria-selected="true">
+            <strong>Monousuario</strong>
+            <span>Recorrido individual y progreso local</span>
+          </button>
+          <button id="mode-btn-multi" type="button" class="mode-btn" role="tab" aria-selected="false">
+            <strong>Multiusuario LAN</strong>
+            <span>Avatares 3D, máx. 4/aula y contribuciones</span>
+          </button>
         </div>
+
+        <div class="welcome-setup-grid">
+          <!-- Apartado de identidad y personalización de avatar -->
+          <section class="setup-panel" aria-label="Personalizar nombre y avatar">
+            <div class="setup-panel-title">Tu identidad y avatar</div>
+            <div class="avatar-customizer">
+              <canvas id="avatar-preview" class="avatar-preview-canvas" width="146" height="184"></canvas>
+              <div class="avatar-fields">
+                <label class="field-label" for="player-name-input">Tu nombre <span class="req-mark">*</span></label>
+                <input id="player-name-input" class="field-input" type="text" maxlength="24" placeholder="Obligatorio para ingresar..." required />
+
+                <div class="field-label">Chaqueta</div>
+                <div id="shirt-swatches" class="swatch-row"></div>
+
+                <div class="field-label">Tono de piel</div>
+                <div id="skin-swatches" class="swatch-row"></div>
+
+                <div class="field-label">Accesorio</div>
+                <div id="accessory-pills" class="acc-row"></div>
+              </div>
+            </div>
+          </section>
+
+          <!-- Panel derecho: Resumen (Monousuario) o Selector de Aulas (Multiusuario) -->
+          <section id="single-info-panel" class="setup-panel">
+            <div class="setup-panel-title">Resumen del recorrido</div>
+            <div class="welcome-feature-list">
+              <div class="welcome-stat">
+                <strong>5 Estaciones ABP</strong>
+                <span>Problema, diagnóstico, consulta, solución y validación</span>
+              </div>
+              <div class="welcome-stat">
+                <strong>Holograma 3D vivo</strong>
+                <span>Cambia de crítico a óptimo según tus decisiones</span>
+              </div>
+              <div class="welcome-stat">
+                <strong>100% Offline</strong>
+                <span>Ejecución local en navegador sin internet</span>
+              </div>
+            </div>
+          </section>
+
+          <section id="rooms-panel" class="setup-panel hidden" aria-label="Aulas disponibles">
+            <div class="setup-panel-head">
+              <div class="setup-panel-title">Aulas disponibles (máx. 4)</div>
+              <div class="rooms-toolbar">
+                <button id="btn-rooms-refresh" type="button" class="btn btn-sm btn-secondary">Actualizar</button>
+                <button id="btn-room-new" type="button" class="btn btn-sm btn-primary">+ Nueva aula</button>
+              </div>
+            </div>
+            <div id="rooms-list" class="rooms-list"></div>
+            <div id="rooms-lan-hint" class="rooms-lan-hint"></div>
+          </section>
+        </div>
+
+        <div id="welcome-error" class="feedback-banner error hidden"></div>
 
         <div class="welcome-controls">
           <strong>Controles rápidos:</strong> Arrastra el ratón para mirar · <strong>WASD / Flechas</strong> para caminar ·
-          <strong>Clic</strong> en pedestales o teclas <strong>1–5</strong> para saltar a cada estación ·
-          <strong>0</strong> para vista general · <strong>E</strong> para abrir la estación cercana.
+          <strong>P</strong> para ver el problema general · <strong>1–5</strong> para estaciones ·
+          <strong>0</strong> vista general · <strong>E</strong> abrir estación cercana.
         </div>
 
         <div class="welcome-actions">

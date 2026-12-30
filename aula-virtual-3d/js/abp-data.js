@@ -4,7 +4,8 @@
   /**
    * Datos pedagógicos del caso ABP aplicado a Ingeniería de Software:
    * "Incidente crítico en el Sistema Académico de Matrículas FIE-ESPOCH"
-   * Estructurado según las fases del ABP (Barrows, 1996; Morales Bueno & Landa Fitzgerald, 2004; Hmelo-Silver, 2004).
+   * Incluye modelo de simulación progresiva por parche para mostrar cómo se
+   * resuelve el problema en vivo tanto en Monousuario como en Multiusuario.
    */
   const ABP_CASE = {
     id: 'abp-matriculas-fie-2026',
@@ -13,7 +14,7 @@
     group: 'Programadores',
     institution: 'ESPOCH · Facultad de Informática y Electrónica · Carrera de Software',
     summary:
-      'Durante la apertura de matrículas ordinarias, el módulo de consulta de cupos presentó latencia de 8 400 ms, errores HTTP 503 en 34 % de las peticiones y uso sostenido de CPU al 98 % en la base de datos. Tu misión es recorrer las 5 estaciones ABP dentro del aula virtual 3D para delimitar el problema, diagnosticar causas raíz, estudiar los fundamentos, aplicar correcciones sobre la arquitectura y validar el resultado.',
+      'Durante la apertura de matrículas ordinarias, el módulo de consulta de cupos presentó latencia de 8 400 ms, errores HTTP 503 en 34 % de las peticiones y uso sostenido de CPU al 98 % en la base de datos. Recorre las 5 estaciones ABP para delimitar el problema, diagnosticar causas raíz, estudiar fundamentos, aplicar los 3 parches paso a paso y validar la mejora.',
     beforeMetrics: {
       latencyMs: 8400,
       errorRatePct: 34.0,
@@ -26,6 +27,118 @@
     }
   };
 
+  const PROBLEM_OVERVIEW = {
+    headline: 'Sistema de Matrículas FIE saturado en hora pico',
+    whatFails:
+      '640 estudiantes consultan cupos al mismo tiempo. Las respuestas tardan 8.4 segundos, 1 de cada 3 solicitudes falla con HTTP 503 y la consulta SQL está expuesta a inyección.',
+    whyItMatters:
+      'Impide matricularse a tiempo, satura el servidor de base de datos al 98 % de CPU y pone en riesgo los datos académicos si no se parametriza la consulta.',
+    symptoms: [
+      { id: 'sym1', title: 'Lentitud extrema', detail: '8 400 ms promedio (meta: ≤ 200 ms) por escaneo completo de 420 000 filas.' },
+      { id: 'sym2', title: 'Caídas por conexiones', detail: '34 % de errores HTTP 503 (meta: < 1 %) al no liberar conexiones en finally.' },
+      { id: 'sym3', title: 'Sobrecarga y riesgo SQL', detail: 'CPU BD al 98 % (meta: ≤ 30 %) y SQL concatenado sin caché para lecturas repetidas.' }
+    ],
+    patches: [
+      { id: 'fix1', shortLabel: 'Parche SQL + Índice', nodeKey: 'db', effectText: 'BD SQL protegida: latencia 8 400 → 2 900 ms · CPU 98 → 58 %' },
+      { id: 'fix2', shortLabel: 'Parche Pool + finally', nodeKey: 'pool', effectText: 'Pool estable: latencia 2 900 → 680 ms · Errores 18.0 → 3.5 %' },
+      { id: 'fix3', shortLabel: 'Parche Caché Redis', nodeKey: 'cache', effectText: 'Caché activa: latencia 680 → 145 ms · CPU 36 → 24 %' }
+    ]
+  };
+
+  function computeLiveSystemMetrics(appliedFixes, completedStations) {
+    const fixes = appliedFixes && typeof appliedFixes === 'object' ? appliedFixes : {};
+    const doneSet = completedStations instanceof Set
+      ? completedStations
+      : new Set(Array.isArray(completedStations) ? completedStations : []);
+
+    const hasSql = Boolean(fixes.fix1);
+    const hasPool = Boolean(fixes.fix2);
+    const hasCache = Boolean(fixes.fix3);
+    const fixCount = (hasSql ? 1 : 0) + (hasPool ? 1 : 0) + (hasCache ? 1 : 0);
+
+    // Simulación progresiva determinista según qué parches están aplicados
+    let latencyMs = 8400;
+    let errorRatePct = 34.0;
+    let cpuPct = 98;
+    let sqlSecurity = 'Vulnerable';
+
+    if (hasSql) {
+      latencyMs = Math.round(latencyMs * 0.345); // ~2900
+      errorRatePct = Number((errorRatePct - 16.0).toFixed(1));
+      cpuPct -= 40;
+      sqlSecurity = 'Protegida';
+    }
+    if (hasPool) {
+      latencyMs = Math.round(latencyMs * 0.235); // ~680 solo con sql+pool
+      errorRatePct = Number(Math.max(0.2, errorRatePct - 14.5).toFixed(1));
+      cpuPct -= 22;
+    }
+    if (hasCache) {
+      latencyMs = Math.round(latencyMs * 0.213); // ~145 con los tres
+      errorRatePct = Number(Math.max(0.2, errorRatePct - 3.3).toFixed(1));
+      cpuPct -= 12;
+    }
+
+    if (hasSql && hasPool && hasCache) {
+      latencyMs = 145;
+      errorRatePct = 0.2;
+      cpuPct = 24;
+    } else if (fixCount === 0) {
+      latencyMs = 8400;
+      errorRatePct = 34.0;
+      cpuPct = 98;
+    } else if (hasSql && !hasPool && !hasCache) {
+      latencyMs = 2900;
+      errorRatePct = 18.0;
+      cpuPct = 58;
+    } else if (hasSql && hasPool && !hasCache) {
+      latencyMs = 680;
+      errorRatePct = 3.5;
+      cpuPct = 36;
+    }
+
+    cpuPct = Math.max(24, Math.min(98, cpuPct));
+
+    const diagnosed = doneSet.has(2);
+    let stageLevel = 'faulty';
+    let stageLabel = 'CRÍTICO';
+    if (fixCount === 3 || doneSet.has(4)) {
+      stageLevel = 'optimized';
+      stageLabel = 'ÓPTIMO';
+    } else if (fixCount > 0) {
+      stageLevel = 'partial';
+      stageLabel = `EN REPARACIÓN (${fixCount}/3)`;
+    } else if (diagnosed) {
+      stageLevel = 'diagnosed';
+      stageLabel = 'DIAGNOSTICADO';
+    }
+
+    const dbState = hasSql ? 'fixed' : (diagnosed ? 'warn' : 'faulty');
+    const poolState = hasPool ? 'fixed' : (diagnosed ? 'warn' : 'faulty');
+    const apiState = (hasPool && hasSql) ? 'fixed' : ((hasSql || hasPool || diagnosed) ? 'warn' : 'faulty');
+    const cacheState = hasCache ? 'fixed' : (diagnosed ? 'standby' : 'off');
+
+    return {
+      stageLevel,
+      stageLabel,
+      fixCount,
+      latencyMs,
+      errorRatePct,
+      cpuPct,
+      sqlSecurity,
+      hasSql,
+      hasPool,
+      hasCache,
+      nodes: {
+        client: { label: 'Clientes (640)', state: fixCount === 3 ? 'fixed' : 'active' },
+        api: { label: 'API Gateway', state: apiState },
+        pool: { label: 'Pool API', state: poolState },
+        db: { label: 'BD SQL', state: dbState },
+        cache: { label: 'Caché Redis', state: cacheState }
+      }
+    };
+  }
+
   const STATIONS = [
     {
       id: 1,
@@ -37,7 +150,7 @@
       boardPos: { x: 0, y: 2.35, z: -6.72 },
       boardRot: { x: 0, y: 0, z: 0 },
       camPos: { x: 0, y: 1.65, z: -2.0 },
-      camLook: { x: 0, y: 1.9, z: -6.7 },
+      camLook: { x: 0, y: 2.2, z: -6.8 },
       color: '#1d63b8',
       scenarioText:
         'A las 08:05 del primer día de matrículas, 640 estudiantes consultan cupos simultáneamente. El panel de administración muestra respuestas superiores a 8 segundos y bloqueos intermitentes.',
@@ -184,7 +297,7 @@
       code: 'E4',
       shortLabel: '4. Solución',
       title: 'Estación 4 — Diseño e Implementación de la Solución',
-      subtitle: 'Fase ABP: Construcción técnica e impacto inmediato en el holograma 3D',
+      subtitle: 'Fase ABP: Aplica cada parche paso a paso y observa el holograma 3D',
       position: { x: 5.5, y: 0, z: 3.4 },
       boardPos: { x: 8.68, y: 2.15, z: 3.4 },
       boardRot: { x: 0, y: -90, z: 0 },
@@ -194,8 +307,11 @@
       fixes: [
         {
           id: 'fix1',
+          shortTitle: 'Parche SQL + Índice',
+          nodeLabel: 'BD SQL',
           title: '1. Consulta SQL de cupos y esquema de indexación',
-          currentCode: "SELECT * FROM inscripciones WHERE periodo = '" + "${periodo}" + "'; -- sin índice",
+          currentCode: "SELECT * FROM inscripciones WHERE periodo = '${periodo}'; -- sin índice",
+          impactNote: 'Elimina el escaneo completo de 420 000 filas y protege contra inyección SQL.',
           options: [
             {
               id: 'a',
@@ -212,8 +328,11 @@
         },
         {
           id: 'fix2',
+          shortTitle: 'Parche Pool + finally',
+          nodeLabel: 'Pool API',
           title: '2. Gestión del pool de conexiones en la API',
           currentCode: 'const conn = await pool.connect();\nreturn await conn.query(sql, params); // sin finally',
+          impactNote: 'Evita fugas de conexiones y reduce drasticamente los errores HTTP 503.',
           options: [
             {
               id: 'a',
@@ -230,8 +349,11 @@
         },
         {
           id: 'fix3',
+          shortTitle: 'Parche Caché Redis',
+          nodeLabel: 'Caché Redis',
           title: '3. Estrategia de lectura en horas pico',
           currentCode: 'Consultar siempre PostgreSQL directamente para los 640 clientes concurrentes.',
+          impactNote: 'Enciende el nodo Redis en el holograma 3D y baja la latencia final a 145 ms.',
           options: [
             {
               id: 'a',
@@ -279,7 +401,7 @@
   ];
 
   const CAMERA_PRESETS = {
-    0: { pos: { x: 2.6, y: 2.35, z: 5.8 }, look: { x: 0, y: 1.55, z: -1.8 }, label: 'Vista general' },
+    0: { pos: { x: 2.4, y: 2.4, z: 5.9 }, look: { x: 0, y: 1.75, z: -2.4 }, label: 'Vista general' },
     1: STATIONS[0],
     2: STATIONS[1],
     3: STATIONS[2],
@@ -289,6 +411,8 @@
 
   global.ABP_DATA = {
     ABP_CASE,
+    PROBLEM_OVERVIEW,
+    computeLiveSystemMetrics,
     STATIONS,
     CAMERA_PRESETS
   };
